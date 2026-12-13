@@ -29,7 +29,7 @@ function setMe(n) { ME = n; try { n ? localStorage.setItem("ee-me", n) : localSt
 async function readIdentity() {
   const q = new URLSearchParams(location.search);
   const code = q.get("me"), who = q.get("who");
-  if (code && crypto.subtle) { const n = ME_LINKS[await sha256(code)]; if (n) setMe(n); }
+  if (code && crypto.subtle) { const n = ME_LINKS[await sha256(code)]; if (n) { setMe(n); try { localStorage.setItem("ee-code", code); } catch (e) {} } }
   else if (who && TEAM.some(m => m.name === who)) setMe(who);
   if (code || who) { q.delete("me"); if (ME) q.set("who", ME); else q.delete("who"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
   let guest = false; try { guest = localStorage.getItem("ee-guest") === "1"; } catch (e) {}
@@ -79,8 +79,8 @@ function renderHome() {
   $("mentor-home").innerHTML = MENTORS.length ? `<div class="roster">${MENTORS.slice(0, 6).map(mentorRow).join("")}</div>`
     : `<div class="empty"><b>No mentors scouted yet</b><span>Power-systems engineers, power-electronics researchers and energy-sector speakers the team finds go here, with where each one is in the pipeline.</span></div>`;
   $("cal-home").innerHTML = weekStrip() + nextEvents(3);
-  $("drive-home").innerHTML = DRIVE_FOLDER ? `<div class="empty"><b>Drive linked</b><span>${DRIVE_FILES.length} files mirrored. Open the drive to browse them.</span></div>`
-    : `<div class="empty"><b>The team Drive folder is not linked yet</b><span>Once the team has a Google Drive folder, it opens live here: proposals, minute sheets and attendance lists.</span></div>`;
+  $("drive-home").innerHTML = `<div class="ee-grid">${dKids(DRIVE_FOLDER).map(k => `<button class="pj" data-go="#files/${k.key}"><div class="pj-m"><span class="st">📁</span><span class="tag">${dDeep(k.id)} item${dDeep(k.id) === 1 ? "" : "s"}</span></div><h3>${esc(k.title)}</h3><p>${esc(k.blurb)}</p></button>`).join("")}</div>`;
+  renderTaskHome();
 }
 const leadOf = p => TEAM.find(m => m.id === p.lead);
 function projCard(p) {
@@ -102,8 +102,8 @@ function nextEvents(n) {
 }
 
 /* ---------- section pages ---------- */
-const VIEWS = { team: "team-view", projects: "proj-view", mentors: "mentor-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
-const NAV = { team: "nav-team", projects: "nav-proj", mentors: "nav-mentors", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
+const VIEWS = { team: "team-view", projects: "proj-view", tasks: "task-view", mentors: "mentor-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
+const NAV = { team: "nav-team", projects: "nav-proj", tasks: "nav-tasks", mentors: "nav-mentors", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
 let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 
 function renderTeam(sel) {
@@ -120,37 +120,194 @@ function renderTeam(sel) {
         <div class="fact"><div class="k">Sessions on duty</div><div class="v">—</div></div><div class="fact"><div class="k">Attendance</div><div class="v">—</div></div></div></div>` : ""}
     <div class="pv-sec"><h4><span>Branch Lead Team</span></h4>${$("branch-home").innerHTML}</div>`;
 }
-function renderProjects(id) {
+/* ---------- projects: overview + attendance, one page per project ---------- */
+const attOf = id => ATTENDANCE[id];
+const held = d => Date.now() >= new Date(d + "T00:00:00+04:00").getTime();
+/* a session counts as held once its date has passed or anyone has a mark for it */
+const sHeld = (A, i) => held(A.sessions[i]) || A.people.some(p => p.marks[i]);
+function attStats(P) {
+  return P.people.map(p => {
+    const counted = p.marks.filter(m => m === "A" || m === "X").length, att = p.marks.filter(m => m === "A").length;
+    const pct = counted ? att / counted : 0;
+    return { ...p, att, counted, pct, ok: pct >= P.rule };
+  });
+}
+const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["attendance", "Attendance"]].map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
+function renderProjects(id, tab = "") {
   const p = PROJECTS.find(x => x.id === id);
-  $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}` : "Team · Projects";
+  $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}${p.sample ? " · example" : ""}` : "Team · Projects";
   $("pv-h").textContent = p ? p.title : "Projects";
   if (!p) {
     $("pv-body").innerHTML = `<div class="pv-sec"><div class="at-top">${STAGES.map(([k, l]) => `<div class="at-kpi ${k === "proposed" ? "hl" : ""}"><div class="k">${l}</div><div class="v">${PROJECTS.filter(x => x.status === k).length}</div></div>`).join("")}</div></div>
-      <div class="pv-sec"><h4><span>All projects</span></h4><div class="ee-grid">${PROJECTS.map(projCard).join("")}<div class="pj-slot"><b>Next project</b><span>Add it in data.js · PROJECTS.</span></div></div></div>`;
+      <div class="pv-sec"><h4><span>All projects</span></h4><div class="ee-grid">${PROJECTS.map(projCard).join("")}<div class="pj-slot"><b>Next project</b><span>Added as soon as it is proposed.</span></div></div></div>`;
     return;
   }
-  const l = leadOf(p), si = STAGES.findIndex(s => s[0] === p.status);
-  $("pv-body").innerHTML = `
+  if (tab === "attendance") { $("pv-body").innerHTML = projTabs(p, tab) + attendancePage(p); return; }
+  const l = leadOf(p), si = STAGES.findIndex(s => s[0] === p.status), A = attOf(p.id), st = A ? attStats(A) : [];
+  const nHeld = A ? A.sessions.filter((d, i) => sHeld(A, i)).length : 0;
+  $("pv-body").innerHTML = projTabs(p, "") + `
+    ${p.sample ? `<div class="pv-sec"><div class="empty"><b>This is an example project</b><span>It shows how a project page, its sessions and its attendance tracker look. It goes away when the first real project is approved.</span></div></div>` : ""}
     <div class="pv-sec"><h4><span>Stage</span></h4><div class="pipe">${STAGES.map(([, n], i) => `<div class="${i < si ? "done" : i === si ? "cur" : ""}">${n}</div>`).join("")}</div>
       <div class="facts"><div class="fact"><div class="k">Project lead</div><div class="v">${l ? esc(l.name) : "—"}</div></div><div class="fact"><div class="k">Sessions</div><div class="v">${p.sessions || "—"}</div></div>
-        <div class="fact"><div class="k">When</div><div class="v">${esc(p.when || "—")}</div></div><div class="fact"><div class="k">Participants</div><div class="v">Registration not open</div></div></div>
-      <p>${esc(p.blurb)}</p><div class="prof"><span></span><div class="tags">${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div></div>
-    <div class="pv-sec"><h4><span>Sessions</span><span class="legend2">topics, speakers and photos fill in as the course runs</span></h4>
-      <div class="sess">${Array.from({ length: p.sessions || 0 }, (_, i) => `<div><b>Session ${i + 1}</b><span>Topic · date not set</span></div>`).join("")}</div></div>
-    <div class="pv-sec two"><div><h4><span>Attendance</span></h4><div class="empty"><b>No sessions held yet</b><span>The tracker opens here after Session 1, in the same format as our other trackers.</span></div></div>
-      <div><h4><span>Documents & links</span></h4><div class="gsteps">${(p.links || []).map(([t, u]) => `<a class="gstep" href="${esc(u)}" target="_blank" rel="noopener"><span class="gi">${ICON.drive}</span><span><b>${esc(t)}</b><p>${esc(u.replace(/^https?:\/\//, ""))}</p></span></a>`).join("")}
-        <div class="empty"><span>The minute sheet goes here once it is in the team Drive.</span></div></div></div></div>`;
+        <div class="fact"><div class="k">When</div><div class="v">${esc(p.when || "—")}</div></div>
+        <div class="fact"><div class="k">Participants</div><div class="v">${A ? `${A.people.length} registered` : "Registration not open"}</div>${A ? `<a class="lnk" data-go="#projects/${p.id}/attendance">Open the attendance tracker ›</a>` : ""}</div></div>
+      <p>${esc(p.blurb)}</p><div class="tags">${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>
+    <div class="pv-sec"><h4><span>Sessions</span><span class="legend2">${A ? "bars: share of participants who attended" : "topics, speakers and photos fill in as the project runs"}</span></h4>
+      <div class="sess">${Array.from({ length: p.sessions || 0 }, (_, i) => { const d = A?.sessions[i], on = d && sHeld(A, i), a = A ? st.filter(x => x.marks[i] === "A").length : 0;
+        return `<div style="${on ? "border-style:solid" : ""}"><b>Session ${i + 1}</b><span>${d ? fmtDate(d) : "Date not set"}</span>${A ? `<span>${on ? `${a} of ${st.length} attended` : "not held yet"}</span><i class="sbar"><i style="width:${on ? Math.round(a / st.length * 100) : 0}%"></i></i>` : ""}</div>`; }).join("")}</div></div>
+    <div class="pv-sec two"><div><h4><span>Attendance</span>${A ? `<a class="lnk" data-go="#projects/${p.id}/attendance">Tracker ›</a>` : ""}</h4>
+        ${A ? `<div class="at-top"><div class="at-kpi hl"><div class="k">Certificate</div><div class="v">${st.filter(x => x.ok).length} <small>of ${st.length}</small></div><div class="d">${Math.round(A.rule * 100)}% rule</div></div><div class="at-kpi"><div class="k">Sessions held</div><div class="v">${nHeld} <small>of ${A.sessions.length}</small></div></div></div>`
+          : `<div class="empty"><b>No sessions held yet</b><span>The tracker opens here after Session 1, in the same format as our other trackers.</span></div>`}</div>
+      <div><h4><span>Documents & links</span></h4><div class="gsteps">${DRIVE_FILES.filter(f => f.project === p.id).map(f => `<button class="gstep" data-go="#files/doc/${f.id}"><span class="gi">${ICON.drive}</span><span><b>${esc(f.name)}</b><p>Team Drive · Attendance Lists</p></span></button>`).join("")}
+        ${(p.links || []).map(([t, u]) => `<a class="gstep" href="${esc(u)}" target="_blank" rel="noopener"><span class="gi">${ICON.drive}</span><span><b>${esc(t)}</b><p>${esc(u.replace(/^https?:\/\//, ""))}</p></span></a>`).join("")}
+        ${DRIVE_FILES.some(f => f.project === p.id) || p.links ? "" : `<div class="empty"><span>The minute sheet goes here once it is in the team Drive.</span></div>`}</div></div></div>`;
 }
+/* the attendance page: numbers first, then the people, then the live Google Sheet itself */
+let attQ = "", attF = "all";
+function attendancePage(p) {
+  const A = attOf(p.id);
+  if (!A) return `<div class="pv-sec"><div class="empty"><b>No tracker yet</b><span>After Session 1 an attendance tracker is built in the team Drive (Attendance Lists), in the same format as the IMechE trackers, and it opens here.</span></div></div>`;
+  const st = attStats(A), nH = A.sessions.filter((d, i) => sHeld(A, i)).length;
+  const rows = st.filter(x => (attF === "all" || (attF === "ok" ? x.ok : !x.ok)) && x.name.toLowerCase().includes(attQ.toLowerCase()));
+  const MK = { A: ["s-A", "Attended"], X: ["s-X", "Absent"], E: ["s-E", "Excused"], "": ["s-N", "Not held"] };
+  return `${A.sample ? `<div class="pv-sec"><div class="empty"><b>Sample data</b><span>Ten example rows (all named Hüseyn Amanatov) so you can see the tracker working. Real names replace them after the first session.</span></div></div>` : ""}
+    <div class="pv-sec"><div class="at-top">
+      <div class="at-kpi hl"><div class="k">Certificate</div><div class="v">${st.filter(x => x.ok).length} <small>of ${st.length}</small></div><div class="d">attended ≥ ${Math.round(A.rule * 100)}% of counted sessions</div></div>
+      <div class="at-kpi"><div class="k">Participants</div><div class="v">${st.length}</div></div>
+      <div class="at-kpi"><div class="k">Sessions</div><div class="v">${A.sessions.length}</div><div class="d">${nH} held</div></div>
+      <div class="at-kpi"><div class="k">Average attendance</div><div class="v">${Math.round(st.reduce((a, x) => a + x.pct, 0) / st.length * 100)}%</div></div></div></div>
+    <div class="pv-sec"><h4><span>Participants</span><span class="legend2"><span><i class="c-att"></i>Attended</span><span><i class="c-abs"></i>Absent</span><span><i class="c-exc"></i>Excused (not counted)</span></span></h4>
+      <div class="att-tools"><input id="att-q" placeholder="Search a name" value="${esc(attQ)}" aria-label="Search participants"><div class="seg">${[["all", "All"], ["ok", "Certificate"], ["no", "No certificate"]].map(([k, l]) => `<button class="${attF === k ? "on" : ""}" data-attf="${k}">${l}</button>`).join("")}</div></div>
+      <div class="att-table" role="table" style="--ns:${A.sessions.length}"><div class="att-r h" role="row"><span>№</span><span>Full name</span>${A.sessions.map((d, i) => `<span title="${fmtDate(d)}">S${i + 1}</span>`).join("")}<span>Count</span><span>Progress</span><span>Certificate</span></div>
+      ${rows.map(x => `<div class="att-r" role="row"><span>${x.n}</span><span class="nm">${esc(x.name)}</span>${x.marks.map(m => `<span><i class="mk ${MK[m][0]}" title="${MK[m][1]}">${m || "–"}</i></span>`).join("")}<span>${x.att}/${x.counted}</span><span><i class="sbar ${x.ok ? "ok" : ""}"><i style="width:${Math.round(x.pct * 100)}%"></i></i><small>${Math.round(x.pct * 100)}%</small></span><span><span class="pill ${x.ok ? "ok" : "no"}">${x.ok ? "Awarded" : "Not awarded"}</span></span></div>`).join("")}</div></div>
+    <div class="pv-sec"><h4><span>The live sheet</span><a class="lnk" href="https://docs.google.com/spreadsheets/d/${A.sheet}/edit" target="_blank" rel="noopener">Open in Google Sheets ↗</a></h4>${sheetFrame(A.sheet, "Attendance tracker")}</div>`;
+}
+
 function renderMentors() {
   $("mv-body").innerHTML = `<div class="pv-sec"><div class="at-top">${[["Scouted", "scouted"], ["Contacted", "contacted"], ["Accepted", "accepted"], ["Declined", "declined"]].map(([l, k]) => `<div class="at-kpi"><div class="k">${l}</div><div class="v">${MENTORS.filter(m => m.status === k).length}</div></div>`).join("")}</div></div>
     <div class="pv-sec"><h4><span>Network</span></h4>${MENTORS.length ? `<div class="roster">${MENTORS.map(mentorRow).join("")}</div>` : `<div class="empty"><b>The network is empty for now</b><span>Each teammate adds the engineers they know from LinkedIn; the pipeline (scouted → contacted → accepted) and the project they fit show here.</span></div>`}</div>`;
 }
-function renderDrive() {
-  $("dv-body").innerHTML = DRIVE_FOLDER
-    ? `<div class="pv-sec"><h4><span>Live folder</span><a class="lnk" href="https://drive.google.com/drive/folders/${esc(DRIVE_FOLDER)}" target="_blank" rel="noopener">Open in Google Drive ›</a></h4><div class="d-live"><iframe src="https://drive.google.com/embeddedfolderview?id=${esc(DRIVE_FOLDER)}#list" title="Team Drive folder" loading="lazy"></iframe></div></div>`
-    : `<div class="pv-sec"><div class="at-top">${["Proposals", "Approved", "Attendance lists", "Files"].map(k => `<div class="at-kpi"><div class="k">${k}</div><div class="v">0</div></div>`).join("")}</div></div>
-       <div class="pv-sec"><h4><span>Folders</span></h4><div class="ee-grid">${["Proposals", "Approved", "Attendance Lists", "Photos"].map(f => `<div class="pj-slot"><b>📁 ${f}</b><span>Empty until the team Drive is linked.</span></div>`).join("")}</div></div>`;
+/* ---------- Team Drive: the same structure as the IMechE hub — folders, live folder view, sheets that open editable in the hub ---------- */
+const dFolder = key => DFOLDERS.find(f => f.key === key);
+const dFolderById = id => DFOLDERS.find(f => f.id === id);
+const dKids = id => DFOLDERS.filter(f => f.parent === id);
+const dFiles = id => DRIVE_FILES.filter(f => f.parent === id);
+const dDeep = id => dFiles(id).length + dKids(id).reduce((a, k) => a + dDeep(k.id), 0);
+const dFolderUrl = id => `https://drive.google.com/drive/folders/${id}`;
+let dSheetZoom = 1;
+const sheetFrame = (id, title) => `<div class="szbar" role="toolbar" aria-label="Sheet zoom"><button class="btn ghost sm" data-szoom="-1" aria-label="Zoom out">−</button><span class="szv" id="szv">${Math.round(dSheetZoom * 100)}%</span><button class="btn ghost sm" data-szoom="1" aria-label="Zoom in">+</button><button class="btn ghost sm" data-szoom="0">Fit</button><button class="btn ghost sm" data-sfull>⛶ Full screen</button></div>
+  <div class="dpdf dsheet" id="dsheet" style="--sz:${dSheetZoom}"><iframe src="https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit?rm=minimal" title="${esc(title)}" allow="clipboard-write" loading="lazy"></iframe></div>
+  <p class="note" style="margin-top:8px">The live Google Sheet. Signed in to Google with edit access, you can edit it right here; everyone else sees it read-only.</p>`;
+const fileIcon = f => f.ext === "sheet" ? "📊" : f.ext === "pdf" ? "📄" : "📎";
+function renderDrive(sub, id) {
+  if (sub === "doc") {
+    const f = DRIVE_FILES.find(x => x.id === id); if (!f) return go("#files");
+    const par = dFolderById(f.parent);
+    $("dv-h").textContent = f.name;
+    $("dv-body").innerHTML = `<nav class="ptabs" aria-label="File"><button class="back" data-go="#files/${par.key}">‹ ${esc(par.title)}</button>${f.project ? `<button data-go="#projects/${f.project}/attendance">Project page ›</button>` : ""}</nav>
+      <div class="pv-sec">${f.ext === "sheet" ? sheetFrame(f.id, f.name) : `<div class="dpdf"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/preview" title="${esc(f.name)}"></iframe></div>`}</div>`;
+    return;
+  }
+  const key = sub ? [sub, id].filter(Boolean).join("/") : "", F = dFolder(key) || dFolder("");
+  $("dv-h").textContent = F.title;
+  const crumbs = []; for (let x = F; x; x = dFolderById(x.parent)) crumbs.unshift(x);
+  const kids = dKids(F.id), files = dFiles(F.id);
+  const prop = ["proposed/1st", "proposed/2nd"].map(dFolder), appr = dFolder("approved"), att = dFolder("attendance");
+  $("dv-body").innerHTML = `
+    <nav class="ptabs" aria-label="Folder path">${crumbs.map((c, i) => `<button class="${i === crumbs.length - 1 ? "on" : ""}" data-go="#files${c.key ? "/" + c.key : ""}">${i ? "" : "📁 "}${esc(c.title)}</button>`).join("")}</nav>
+    ${F.key === "" ? `<div class="pv-sec"><div class="at-top">
+      <div class="at-kpi"><div class="k">1st proposals</div><div class="v">${dDeep(prop[0].id)}</div></div><div class="at-kpi"><div class="k">2nd proposals</div><div class="v">${dDeep(prop[1].id)}</div></div>
+      <div class="at-kpi hl"><div class="k">Approved</div><div class="v">${dDeep(appr.id)}</div><div class="d">minute sheets</div></div><div class="at-kpi"><div class="k">Attendance lists</div><div class="v">${dDeep(att.id)}</div></div></div>
+      <p class="note" style="margin-top:10px">Mirror of the Google Drive folder · last synced ${esc(DRIVE_SYNC)}. Anything added in Drive also appears in the live view below.</p></div>
+      <div class="pv-sec"><h4><span>Proposal pipeline</span></h4><div class="pipe">${[["1st", prop[0]], ["2nd", prop[1]], ["Approved", appr]].map(([l, x]) => `<div class="${dDeep(x.id) ? "cur" : ""}" data-go="#files/${x.key}" role="button" tabindex="0" style="cursor:pointer">${l} · ${dDeep(x.id)}</div>`).join("")}<div>Running · ${PROJECTS.filter(p => p.status === "running").length}</div><div>Done · ${PROJECTS.filter(p => p.status === "done").length}</div></div></div>` : `<div class="pv-sec"><p class="note" style="margin:0">${esc(F.blurb)}</p></div>`}
+    ${kids.length ? `<div class="pv-sec"><h4><span>Folders</span></h4><div class="ee-grid">${kids.map(k => `<button class="pj" data-go="#files/${k.key}"><div class="pj-m"><span class="st">📁 Folder</span><span class="tag">${dDeep(k.id)} item${dDeep(k.id) === 1 ? "" : "s"}</span></div><h3>${esc(k.title)}</h3><p>${esc(k.blurb)}</p></button>`).join("")}</div></div>` : ""}
+    <div class="pv-sec"><h4><span>Files</span></h4>${files.length ? `<div class="gsteps">${files.map(f => `<button class="gstep" data-go="#files/doc/${f.id}"><span class="gi" style="font-size:20px">${fileIcon(f)}</span><span><b>${esc(f.name)}${f.sample ? ` <span class="st proposed">example</span>` : ""}</b><p>${f.ext === "sheet" ? "Google Sheet · opens editable in the hub" : f.ext.toUpperCase()} · ${fmtDate(f.modified)}</p></span></button>`).join("")}</div>`
+      : `<div class="empty"><b>Nothing here yet</b><span>${F.key.startsWith("proposed") ? "Minute sheets go here when the team proposes a project." : F.key === "approved" ? "A copy of each minute sheet goes here once the branch approves it." : "Files added to this folder in Drive show up in the live view below."}</span></div>`}</div>
+    <div class="pv-sec"><details class="d-live" ${F.key === "" ? "" : "open"}><summary>Live view of this folder in Google Drive</summary><iframe src="https://drive.google.com/embeddedfolderview?id=${esc(F.id)}#list" title="${esc(F.title)} in Google Drive" loading="lazy"></iframe></details>
+      <p class="note" style="margin-top:8px"><a class="lnk" href="${dFolderUrl(F.id)}" target="_blank" rel="noopener">Open in Google Drive ↗</a></p></div>`;
 }
+
+/* ---------- Tasks: the team's Trello board, read live and changed from here (through /api/trello) ---------- */
+const TK = { data: null, err: "", busy: false, open: null, adding: null, mine: false, t: 0 };
+const myCode = () => { try { return localStorage.getItem("ee-code") || ""; } catch (e) { return ""; } };
+const LBL = { green: "#4bce97", yellow: "#e2b203", orange: "#faa53d", red: "#f87462", purple: "#9f8fef", blue: "#579dff", sky: "#6cc3e0", lime: "#94c748", pink: "#e774bb", black: "#8590a2" };
+async function tkLoad(quiet) {
+  if (!quiet) { TK.err = ""; }
+  try { const r = await fetch("/api/trello", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); TK.data = await r.json(); TK.err = ""; }
+  catch (e) { TK.err = "Could not reach Trello right now."; }
+  if (location.hash.startsWith("#tasks") && !document.activeElement?.closest(".tk-drawer, .tk-add")) renderTasks(location.hash.split("/")[1]); renderTaskHome();
+}
+async function tkDo(payload) {
+  if (!myCode()) { alert("Open the hub with your personal link (?me=…) once on this device to edit tasks."); return; }
+  TK.busy = true; renderTasks(TK.open);
+  try {
+    const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); TK.data = j; TK.err = "";
+  } catch (e) { TK.err = String(e.message || e); }
+  TK.busy = false; renderTasks(TK.open); renderTaskHome();
+}
+const tkMembers = c => (c.idMembers || []).map(id => TK.data.members.find(m => m.id === id)).filter(Boolean);
+const tkIsMine = c => ME && tkMembers(c).some(m => m.fullName.toLowerCase().includes(ME.split(" ")[0].toLowerCase()));
+const tkDue = c => { if (!c.due) return ""; const d = new Date(c.due), late = !c.dueComplete && d < new Date(), soon = !late && !c.dueComplete && d - new Date() < 2 * 864e5;
+  return `<span class="due ${c.dueComplete ? "done" : late ? "late" : soon ? "soon" : ""}">${c.dueComplete ? "✓ " : "⏰ "}${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>`; };
+function tkCard(c) {
+  const labels = (c.idLabels || []).map(id => TK.data.labels.find(l => l.id === id)).filter(Boolean);
+  return `<button class="tk-card ${c.dueComplete ? "is-done" : ""}" data-go="#tasks/${c.id}" draggable="true" data-card="${c.id}">
+    ${labels.length ? `<span class="tk-lbls">${labels.map(l => `<i style="background:${LBL[l.color] || "#8590a2"}" title="${esc(l.name)}"></i>`).join("")}</span>` : ""}
+    <b>${esc(c.name)}</b><span class="tk-meta">${tkDue(c)}${c.badges?.comments ? `<span>💬 ${c.badges.comments}</span>` : ""}${c.badges?.checkItems ? `<span>☑ ${c.badges.checkItemsChecked}/${c.badges.checkItems}</span>` : ""}<span class="tk-avs">${tkMembers(c).map(m => pav(m.fullName)).join("")}</span></span></button>`;
+}
+function renderTaskHome() {
+  const el = $("task-home"); if (!el) return; const D = TK.data;
+  if (!D) { el.innerHTML = `<div class="empty"><span>Loading the Trello board…</span></div>`; return; }
+  if (!D.configured) { el.innerHTML = `<div class="empty"><b>Trello is not connected yet</b><span>Once the board is linked, every card shows here and changes made in the hub go straight to Trello.</span></div>`; return; }
+  const cards = D.cards, late = cards.filter(c => c.due && !c.dueComplete && new Date(c.due) < new Date()).length;
+  el.innerHTML = `<div class="at-top">${D.lists.slice(0, 4).map(l => `<button class="at-kpi" data-go="#tasks"><div class="k">${esc(l.name)}</div><div class="v">${cards.filter(c => c.idList === l.id).length}</div></button>`).join("")}<div class="at-kpi ${late ? "hl" : ""}"><div class="k">Overdue</div><div class="v">${late}</div></div></div>`;
+}
+function renderTasks(cardId) {
+  TK.open = cardId || null;
+  const D = TK.data, body = $("tk-body"); if (!body) return;
+  if (!D) { body.innerHTML = `<div class="pv-sec"><div class="empty"><span>Loading the Trello board…</span></div></div>`; return; }
+  if (!D.configured) { body.innerHTML = `<div class="pv-sec"><div class="empty"><b>Connect the Trello board</b><span>The hub talks to Trello through a small server function; it needs three settings in Vercel (Project ieee-asoiu → Settings → Environment Variables): <code>TRELLO_KEY</code>, <code>TRELLO_TOKEN</code> and <code>TRELLO_BOARD</code>. They are never shown in the page. After that, this page shows the board live and every change here is written to Trello.</span></div></div>`; return; }
+  const lists = D.lists, cards = D.cards.filter(c => !TK.mine || tkIsMine(c));
+  const c = D.cards.find(x => x.id === cardId);
+  body.innerHTML = `<div class="pv-sec tk-bar"><div class="seg"><button class="${TK.mine ? "" : "on"}" data-tkmine="0">Whole team</button><button class="${TK.mine ? "on" : ""}" data-tkmine="1">My tasks</button></div>
+      <span class="note">${TK.busy ? "Saving to Trello…" : TK.err ? `<b style="color:#c2410c">${esc(TK.err)}</b>` : `Live from Trello · updated ${new Date(D.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}${myCode() ? "" : " · view only on this device (open your personal link to edit)"}</span>
+      <a class="btn ghost sm" href="${esc(D.board.url)}" target="_blank" rel="noopener">Open in Trello ↗</a></div>
+    <div class="tk-board">${lists.map(l => `<section class="tk-col" data-list="${l.id}"><header><b>${esc(l.name)}</b><span>${cards.filter(x => x.idList === l.id).length}</span></header>
+      <div class="tk-cards">${cards.filter(x => x.idList === l.id).sort((a, b) => a.pos - b.pos).map(tkCard).join("")}</div>
+      ${TK.adding === l.id ? `<form class="tk-add" data-addlist="${l.id}"><textarea name="name" rows="2" placeholder="What needs doing?" required></textarea><input name="due" type="date" aria-label="Due date"><div><button class="btn sm" type="submit">Add to Trello</button><button class="btn ghost sm" type="button" data-tkadd="">Cancel</button></div></form>`
+        : `<button class="tk-new" data-tkadd="${l.id}">+ Add a task</button>`}</section>`).join("")}</div>
+    ${c ? `<div class="tk-drawer"><button class="x" data-go="#tasks" aria-label="Close task">✕</button><div class="eyebrow">${esc(lists.find(l => l.id === c.idList)?.name || "")}</div>
+      <form class="tk-edit" data-edit="${c.id}"><input name="name" value="${esc(c.name)}" aria-label="Task title"><textarea name="desc" rows="6" placeholder="Description" aria-label="Description">${esc(c.desc)}</textarea>
+        <label class="fl">Column<select name="idList">${lists.map(l => `<option value="${l.id}" ${l.id === c.idList ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+        <label class="fl">Due date<input name="due" type="date" value="${c.due ? c.due.slice(0, 10) : ""}"></label>
+        <label class="fl chk"><input name="dueComplete" type="checkbox" ${c.dueComplete ? "checked" : ""}> Done</label>
+        <div class="fl">People<div class="tk-who">${D.members.map(m => `<button type="button" class="${(c.idMembers || []).includes(m.id) ? "on" : ""}" data-tkmem="${m.id}">${pav(m.fullName)}${esc(m.fullName.split(" ")[0])}</button>`).join("")}</div></div>
+        <div class="row"><button class="btn sm" type="submit">Save to Trello</button><a class="btn ghost sm" href="${esc(c.shortUrl)}" target="_blank" rel="noopener">Open card ↗</a><button class="btn ghost sm" type="button" data-tkarchive="${c.id}">Archive</button></div></form>
+      <form class="tk-com" data-comment="${c.id}"><textarea name="text" rows="2" placeholder="Write a comment (added in Trello with your name)"></textarea><button class="btn ghost sm" type="submit">Comment</button></form></div>` : ""}`;
+}
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-tkmine]"); if (m) { TK.mine = m.dataset.tkmine === "1"; renderTasks(TK.open); return; }
+  const a = e.target.closest("[data-tkadd]"); if (a) { TK.adding = a.dataset.tkadd || null; renderTasks(TK.open); $("tk-body").querySelector(".tk-add textarea")?.focus(); return; }
+  const mem = e.target.closest("[data-tkmem]"); if (mem) { const c = TK.data.cards.find(x => x.id === TK.open); tkDo({ action: "member", id: c.id, idMember: mem.dataset.tkmem, on: !mem.classList.contains("on") }); return; }
+  const ar = e.target.closest("[data-tkarchive]"); if (ar && confirm("Archive this card in Trello? It can be restored from Trello's archive.")) { tkDo({ action: "update", id: ar.dataset.tkarchive, closed: true }); go("#tasks"); }
+});
+document.addEventListener("submit", e => {
+  const f = e.target, d = Object.fromEntries(new FormData(f));
+  if (f.dataset.addlist) { e.preventDefault(); TK.adding = null; tkDo({ action: "create", idList: f.dataset.addlist, name: d.name.trim(), due: d.due ? d.due + "T12:00:00+04:00" : null }); }
+  else if (f.dataset.edit) { e.preventDefault(); tkDo({ action: "update", id: f.dataset.edit, name: d.name.trim(), desc: d.desc, idList: d.idList, due: d.due ? d.due + "T12:00:00+04:00" : "", dueComplete: !!d.dueComplete }); }
+  else if (f.dataset.comment) { e.preventDefault(); if (d.text.trim()) tkDo({ action: "comment", id: f.dataset.comment, text: d.text.trim() }); }
+});
+/* drag a card to another column */
+document.addEventListener("dragstart", e => { const c = e.target.closest?.("[data-card]"); if (c) e.dataTransfer.setData("text/card", c.dataset.card); });
+document.addEventListener("dragover", e => { const col = e.target.closest?.(".tk-col"); if (col) { e.preventDefault(); col.classList.add("over"); } });
+document.addEventListener("dragleave", e => e.target.closest?.(".tk-col")?.classList.remove("over"));
+document.addEventListener("drop", e => { const col = e.target.closest?.(".tk-col"); if (!col) return; e.preventDefault(); col.classList.remove("over");
+  const id = e.dataTransfer.getData("text/card"), c = TK.data?.cards.find(x => x.id === id); if (c && c.idList !== col.dataset.list) { c.idList = col.dataset.list; renderTasks(TK.open); tkDo({ action: "update", id, idList: col.dataset.list }); } });
+/* Trello → hub: refresh every 30 s while the page is open, and when the tab comes back */
+setInterval(() => { if (!document.hidden && !TK.busy) tkLoad(true); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tkLoad(true); });
+
 function renderCal() {
   const y = calMonth.getFullYear(), mo = calMonth.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate(), today = new Date().toDateString();
   const cells = []; for (let i = 0; i < 42; i++) { const d = new Date(y, mo, 1 - first + i); cells.push(d); }
@@ -164,30 +321,32 @@ const GUIDE = [
   ["#00629b", "team", "Home", "Greeting, the team at a glance and a card for every section. The bell shows news; a blue badge means something new."],
   ["#e6408f", "team", "Team", "Who is in Energy Electronics, who leads, and each person's profile, projects and attendance."],
   ["#3b82f6", "proj", "Projects", "Every course and workshop with its stage (idea → done), sessions, attendance and documents. The ETAP course is first."],
+  ["#0c66e4", "proj", "Tasks", "Our Trello board, live. Add, move, finish and comment on tasks here and Trello updates by itself; changes made in Trello show here within 30 seconds."],
   ["#20b25a", "ment", "Mentors", "Engineers the team scouts as mentors and speakers, and where each one is in the pipeline."],
-  ["#8b5cf6", "drive", "Drive", "The team's Google Drive folder, opened live inside the hub once it is linked."],
+  ["#8b5cf6", "drive", "Drive", "The team's Google Drive folder: proposals by round, approved projects and attendance lists, with sheets you can edit inside the hub."],
   ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next."],
 ];
 function renderGuide() {
   $("gv-body").innerHTML = `<div class="pv-sec"><p>This hub is new, like the branch. Sections that are still empty say what will appear there; they fill in as the team runs its first projects.</p>
-    <div class="gsteps">${GUIDE.map(([c, i, t, d], k) => `<button class="gstep" style="--gc:${c}" data-go="${k ? "#" + ["", "team", "projects", "mentors", "files", "calendar"][k] : ""}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
+    <div class="gsteps">${GUIDE.map(([c, i, t, d], k) => `<button class="gstep" style="--gc:${c}" data-go="${k ? "#" + ["", "team", "projects", "tasks", "mentors", "files", "calendar"][k] : ""}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
     <div class="pv-sec"><h4><span>On your phone</span></h4><p class="note">iPhone: open the hub in Safari → Share → Add to Home Screen. Android: Chrome menu → Add to Home screen. It opens like an app, with the EE icon.</p></div>`;
 }
 
 /* ---------- router ---------- */
 function route() {
-  const [sec, sub] = location.hash.replace(/^#/, "").split("/");
+  const [sec, sub, sub2] = location.hash.replace(/^#/, "").split("/");
   const view = VIEWS[sec];
   Object.values(VIEWS).forEach(v => { $(v).hidden = v !== view; });
   RAIL.querySelectorAll("button[data-c]").forEach(b => b.classList.remove("on"));
   $(view ? NAV[sec] : "nav-home").classList.add("on"); meltActive(); floatTopRow();
   if (sec === "team") renderTeam(sub);
-  else if (sec === "projects") renderProjects(sub);
+  else if (sec === "projects") renderProjects(sub, sub2 || "");
+  else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
   else if (sec === "mentors") renderMentors();
-  else if (sec === "files") renderDrive();
+  else if (sec === "files") renderDrive(sub, sub2);
   else if (sec === "calendar") renderCal();
   else if (sec === "guide") renderGuide();
-  if (view) $(view).querySelector(".pv-body").scrollTop = 0;
+  if (view && !(sec === "tasks" && sub)) $(view).querySelector(".pv-body").scrollTop = 0;
 }
 function go(h) { if (!h) { history.pushState(null, "", location.pathname + location.search); route(); } else if (location.hash === h) route(); else location.hash = h; }
 /* desktop page mode: the bell and name chip float above the open page */
@@ -238,6 +397,14 @@ function meltActive() {
 
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
+  const z = e.target.closest("[data-szoom]");
+  if (z) { const d = +z.dataset.szoom; dSheetZoom = d === 0 ? 1 : Math.min(2, Math.max(0.5, Math.round((dSheetZoom + d * 0.1) * 10) / 10));
+    $("dsheet")?.style.setProperty("--sz", dSheetZoom); const v = $("szv"); if (v) v.textContent = Math.round(dSheetZoom * 100) + "%"; return; }
+  if (e.target.closest("[data-sfull]")) { const w = $("dsheet"); if (!w) return; if (document.fullscreenElement) document.exitFullscreen(); else w.requestFullscreen?.().catch(() => window.open(w.querySelector("iframe").src.replace("rm=minimal", ""), "_blank")); return; }
+  const af = e.target.closest("[data-attf]"); if (af) { attF = af.dataset.attf; route(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "att-q") { attQ = e.target.value; const p = e.target.selectionStart; route(); const q = $("att-q"); q?.focus(); q?.setSelectionRange(p, p); } });
+document.addEventListener("click", e => {
   const pick = e.target.closest("[data-pick]"); if (pick) { setMe(pick.dataset.pick); $("picker").hidden = true; renderTop(); return; }
   if (e.target.closest("#pk-guest")) { try { localStorage.setItem("ee-guest", "1"); } catch (x) {} $("picker").hidden = true; return; }
   if (e.target.closest("#me-chip")) { openPicker(); return; }
@@ -254,5 +421,5 @@ window.addEventListener("popstate", route);
 window.addEventListener("resize", () => requestAnimationFrame(() => { railPlace(); meltLayout(); floatTopRow(); }));
 
 railPlace(); meltBuild(); requestAnimationFrame(meltLayout);
-renderMe(); renderBell(); renderHome(); route(); readIdentity();
+renderMe(); renderBell(); renderHome(); route(); readIdentity(); tkLoad(true);
 setInterval(renderTop, 60000);

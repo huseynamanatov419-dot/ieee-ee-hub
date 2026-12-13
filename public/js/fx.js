@@ -6,8 +6,8 @@
 //  4. page entrance: the blocks of a section arrive one after another
 
 const FX_CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FX_VIEWS = ["team-view", "proj-view", "mentor-view", "drive-view", "rec-view", "insight-view", "cal-view", "guide-view"];
-const FX_THEME = { "team-view": "robot", "proj-view": "board", "mentor-view": "net", "drive-view": "board", "rec-view": "net", "insight-view": "wave", "cal-view": "wave", "guide-view": "robot" };
+const FX_VIEWS = ["team-view", "proj-view", "task-view", "mentor-view", "drive-view", "rec-view", "insight-view", "cal-view", "guide-view"];
+const FX_THEME = { "team-view": "robot", "proj-view": "board", "task-view": "net", "mentor-view": "net", "drive-view": "board", "rec-view": "net", "insight-view": "wave", "cal-view": "wave", "guide-view": "robot" };
 
 /* 1. circuit header: generated once per view, seeded so each page gets its own layout */
 function fxCircuit(seed, kind) {
