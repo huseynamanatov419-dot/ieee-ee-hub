@@ -57,7 +57,7 @@ const PROJECTS = [
     file: "1UvvwHuGfdQjr0-cELDOYZJRcnBT2BpcD", fit: ["lecturer", "teacher", "trainer", "career", "mentoring", "chief", "head", "dean"],
     agenda: [["Electrical vs Electronics (25 min)", "Core differences and industry applications."], ["Career pathways (20 min)", "IoT, automation, energy, chip design and the companies behind them."], ["How to start (20 min)", "Baseline tools for 1st/2nd-year students."], ["Q&A (15 min)", ""]],
     risks: ["Heavy jargon → visual diagrams, hardware examples and short demo videos instead of formulas."] },
-  { id: "autocad", status: "proposed", round: "1st", idea: ["nilufer-c"], title: "AutoCAD Basics Workshop",
+  { id: "autocad", status: "approved", round: "1st", idea: ["nilufer-c"], title: "AutoCAD Basics Workshop",
     blurb: "A 3-hour hands-on workshop for 15 beginners in the UFAZ computer room: interface, drawing and modify commands, layers and a 30-minute 2D drawing challenge.",
     sessions: 1, when: "Proposed for 25 November", duration: "3 h", cert: "Certificate of participation; gifts for the top 5", budget: "165–205 AZN", tags: ["AutoCAD", "Design"],
     file: "1XvcwJi9vi5dsAVPFh1Bk7iHGDhB9IMrS", fit: ["autocad", "cad", "designer", "drafting"],
@@ -103,6 +103,7 @@ const DRIVE_FILES = [
     ["1RtOmj_xxqVaOGctb3DzaP5CMXFt6W5AM", "Practical Electrical Engineering Software Bootcamp.docx", "docx", "software"], ["1UvvwHuGfdQjr0-cELDOYZJRcnBT2BpcD", "First Step into Electrical & Electronics Engineering (Nilufar Safarli).docx", "docx", "firststep"],
     ["1XvcwJi9vi5dsAVPFh1Bk7iHGDhB9IMrS", "AutoCAD Basics Workshop (Nilufar Javadli).pdf", "pdf", "autocad"], ["1Qi3V-VLk_iXqFbiXBT5LJ3EroUY9OLhX", "ASOIU Solar Energy Project.pdf", "pdf", "solar"]]
     .map(([id, name, ext, project]) => ({ id, name, ext, parent: "1PMk3sUnYbj50JS-YzU5S9YO7GwKlrzsS", modified: "2026-12-13", project, proposal: true })),
+  { id: "18X35qYUjoXgIw7AXQuRi60J8FSl08ZK4", name: "AutoCAD Basics Workshop (Nilufar Javadli).pdf", ext: "pdf", parent: "1t0IMZ_73whOMOPCeJq1Gdjfp4kbf4-r7", modified: "2026-12-13", project: "autocad", proposal: true, approved: true },
   { id: MENTOR_SHEET, name: "E&E Team's Detailed Speakers File", ext: "sheet", parent: "1xzEFNgYSfjlQms1mWdDRPMYcOthiBg1m", modified: "2026-12-13", link: true },
   { id: "1AJbpwsOw1sGUna0dhIHzFn4NnChbV_koD6Wxn0ilJRU", name: "Attendance Tracker of Sample Workshop", ext: "sheet", parent: "1XPoE-S4U7a44LQ5e_Wop3Klcg2sqRiuH", modified: "2026-12-13", project: "sample", sample: true },
 ];
@@ -120,6 +121,8 @@ const TRELLO_BOARD_URL = "";
 
 /* ---------- NOTICES — the bell shows a badge until each person opens it. "to" limits a notice to named people. ---------- */
 const HUB_NOTICES = [
+  { id: "n-autocad-approved", at: Date.parse("2026-12-13T21:55:00+04:00"), kind: "custom", title: "AutoCAD Basics Workshop is approved 🎉",
+    body: "Nilufar Javadli's workshop moved to Approved Projects. Next: confirm the trainer and the date, then registration.", link: "#projects/autocad" },
   { id: "n-proposals-mentors", at: Date.parse("2026-12-13T21:50:00+04:00"), kind: "custom", title: "6 proposals and 88 mentors are in the hub",
     body: "Every proposal has its own page with the agenda, risks, the original file and the mentors who fit it. The speakers file is merged into one Mentor Network.", link: "#projects" },
   { id: "n-push-checkin", at: Date.parse("2026-12-13T22:00:00+04:00"), kind: "custom", title: "Phone notifications, door check-in and a Monday summary",
