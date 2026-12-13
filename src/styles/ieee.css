@@ -86,3 +86,9 @@
 .npop h4 { margin: 0 0 8px; font: 500 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .nrow { text-align: left; width: 100%; }
 
+
+/* official logo in the rail and on the entry screen, on white so the colours stay true */
+.logo.img { background: #fff; border: 1px solid var(--line); padding: 5px; }
+.logo.img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sp-logo.img, .splash.on .sp-logo.img { background: #fff; }
+.sp-logo.img img { width: 74%; height: 74%; object-fit: contain; display: block; }
