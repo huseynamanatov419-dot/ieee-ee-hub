@@ -72,6 +72,8 @@ const TRELLO_BOARD_URL = "";
 
 /* ---------- NOTICES — the bell shows a badge until each person opens it. "to" limits a notice to named people. ---------- */
 const HUB_NOTICES = [
+  { id: "n-push-checkin", at: Date.parse("2026-12-13T22:00:00+04:00"), kind: "custom", title: "Phone notifications, door check-in and a Monday summary",
+    body: "Turn on notifications from the bell: you get a message when a Trello task is assigned to you and every Monday at 9:00 a short summary of the week.", link: "" },
   { id: "n-drive-tasks", at: Date.parse("2026-12-13T21:40:00+04:00"), kind: "custom", title: "Team Drive, attendance and Tasks are in",
     body: "The team Drive folder opens live in the hub, there is a sample attendance tracker, and the new Tasks section reads and writes our Trello board.", link: "#tasks" },
   { id: "n-welcome", at: Date.parse("2026-12-13T21:00:00+04:00"), kind: "custom", title: "The Energy Electronics hub is live",

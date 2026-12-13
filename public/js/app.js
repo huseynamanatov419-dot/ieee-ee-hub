@@ -47,17 +47,21 @@ function renderMe() {
 /* ---------- notifications: badge on the bell until opened ---------- */
 const forMe = n => !n.to || (ME && n.to.includes(ME));
 const seen = () => { try { return JSON.parse(localStorage.getItem("ee-seen") || "[]"); } catch (e) { return []; } };
+let SRV_NOTICES = [];
+const allNotices = () => [...HUB_NOTICES, ...SRV_NOTICES.filter(n => !HUB_NOTICES.some(h => h.id === n.id))];
+const NICON = { task: "🗂️", reminder: "🗓️", attendance: "📋", custom: "📣" };
+async function loadSrvNotices() { try { SRV_NOTICES = await (await fetch("/api/notices", { cache: "no-store" })).json(); renderBell(); } catch (e) {} }
 function renderBell() {
-  const list = HUB_NOTICES.filter(forMe), s = seen(), fresh = list.filter(n => !s.includes(n.id)).length;
+  const list = allNotices().filter(forMe), s = seen(), fresh = list.filter(n => !s.includes(n.id)).length;
   $("bell-n").hidden = !fresh; $("bell-n").textContent = fresh; $("bell").classList.toggle("ring", !!fresh);
   document.title = (fresh ? `(${fresh}) ` : "") + "Energy Electronics Hub · IEEE ASOIU";
   $("npop").innerHTML = `<h4>Notifications</h4><div class="nlist">${list.length ? [...list].sort((a, b) => b.at - a.at).map(n => `
-    <button class="nrow ${s.includes(n.id) ? "" : "new"}" data-go="${esc(n.link || "")}"><span class="ni">📣</span><span><b>${esc(n.title)}</b><small>${esc(n.body)}</small><i>${new Date(n.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</i></span></button>`).join("")
-    : `<div class="empty"><span>No notifications yet.</span></div>`}</div>`;
+    <button class="nrow ${s.includes(n.id) ? "" : "new"}" data-go="${esc(n.link || "")}"><span class="ni">${NICON[n.kind] || "📣"}</span><span><b>${esc(n.title)}</b><small>${esc(n.body)}</small><i>${new Date(n.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</i></span></button>`).join("")
+    : `<div class="empty"><span>No notifications yet.</span></div>`}</div><button class="btn ghost sm" data-popen style="margin-top:10px;width:100%;justify-content:center">🔔 Notifications on this phone or computer</button>`;
 }
 function openBell() {
   const p = $("npop"); p.hidden = !p.hidden;
-  if (!p.hidden) setTimeout(() => { try { localStorage.setItem("ee-seen", JSON.stringify(HUB_NOTICES.map(n => n.id))); } catch (e) {} const keep = p.innerHTML; renderBell(); p.innerHTML = keep; }, 600);
+  if (!p.hidden) setTimeout(() => { try { localStorage.setItem("ee-seen", JSON.stringify(allNotices().map(n => n.id))); } catch (e) {} const keep = p.innerHTML; renderBell(); p.innerHTML = keep; }, 600);
 }
 
 /* ---------- home ---------- */
@@ -102,8 +106,8 @@ function nextEvents(n) {
 }
 
 /* ---------- section pages ---------- */
-const VIEWS = { team: "team-view", projects: "proj-view", tasks: "task-view", mentors: "mentor-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
-const NAV = { team: "nav-team", projects: "nav-proj", tasks: "nav-tasks", mentors: "nav-mentors", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
+const VIEWS = { checkin: "ci-view", team: "team-view", projects: "proj-view", tasks: "task-view", mentors: "mentor-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
+const NAV = { checkin: "nav-proj", team: "nav-team", projects: "nav-proj", tasks: "nav-tasks", mentors: "nav-mentors", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
 let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 
 function renderTeam(sel) {
@@ -121,7 +125,7 @@ function renderTeam(sel) {
     <div class="pv-sec"><h4><span>Branch Lead Team</span></h4>${$("branch-home").innerHTML}</div>`;
 }
 /* ---------- projects: overview + attendance, one page per project ---------- */
-const attOf = id => ATTENDANCE[id];
+const attOf = id => ATTENDANCE[id] && (typeof CI !== "undefined" ? marksWithCheckins(id, ATTENDANCE[id]) : ATTENDANCE[id]);
 const held = d => Date.now() >= new Date(d + "T00:00:00+04:00").getTime();
 /* a session counts as held once its date has passed or anyone has a mark for it */
 const sHeld = (A, i) => held(A.sessions[i]) || A.people.some(p => p.marks[i]);
@@ -176,6 +180,7 @@ function attendancePage(p) {
       <div class="at-kpi"><div class="k">Participants</div><div class="v">${st.length}</div></div>
       <div class="at-kpi"><div class="k">Sessions</div><div class="v">${A.sessions.length}</div><div class="d">${nH} held</div></div>
       <div class="at-kpi"><div class="k">Average attendance</div><div class="v">${Math.round(st.reduce((a, x) => a + x.pct, 0) / st.length * 100)}%</div></div></div></div>
+    <div class="pv-sec"><div class="ci-cta"><div><b>Door check-in</b><p class="note">On the day, open this on the laptop at the door: people type their name and this tracker fills itself.</p></div><button class="btn" data-go="#checkin/${p.id}">Open check-in screen</button></div></div>
     <div class="pv-sec"><h4><span>Participants</span><span class="legend2"><span><i class="c-att"></i>Attended</span><span><i class="c-abs"></i>Absent</span><span><i class="c-exc"></i>Excused (not counted)</span></span></h4>
       <div class="att-tools"><input id="att-q" placeholder="Search a name" value="${esc(attQ)}" aria-label="Search participants"><div class="seg">${[["all", "All"], ["ok", "Certificate"], ["no", "No certificate"]].map(([k, l]) => `<button class="${attF === k ? "on" : ""}" data-attf="${k}">${l}</button>`).join("")}</div></div>
       <div class="att-table" role="table" style="--ns:${A.sessions.length}"><div class="att-r h" role="row"><span>№</span><span>Full name</span>${A.sessions.map((d, i) => `<span title="${fmtDate(d)}">S${i + 1}</span>`).join("")}<span>Count</span><span>Progress</span><span>Certificate</span></div>
@@ -263,11 +268,32 @@ function renderTaskHome() {
   const cards = D.cards, late = cards.filter(c => c.due && !c.dueComplete && new Date(c.due) < new Date()).length;
   el.innerHTML = `<div class="at-top">${D.lists.slice(0, 4).map(l => `<button class="at-kpi" data-go="#tasks"><div class="k">${esc(l.name)}</div><div class="v">${cards.filter(c => c.idList === l.id).length}</div></button>`).join("")}<div class="at-kpi ${late ? "hl" : ""}"><div class="k">Overdue</div><div class="v">${late}</div></div></div>`;
 }
+/* one-time connection, done by the team lead inside the hub: no settings anywhere else */
+let TKC = { boards: null, err: "" };
+function tkConnectHtml(D) {
+  if (ME !== OWNER_NAME || !myCode()) return `<div class="pv-sec"><div class="empty"><b>Trello is not connected yet</b><span>${esc(OWNER_NAME.split(" ")[0])} connects the team board once from this page. After that everyone sees the board here; nobody else has to set anything up.</span></div></div>`;
+  if (TKC.boards || D.step === "board") return `<div class="pv-sec"><h4><span>Step 3 of 3 · Pick the team board</span></h4>${TKC.boards ? `<div class="ee-grid">${TKC.boards.map(b => `<button class="pj" data-tkpick="${b.id}"><h3>${esc(b.name)}</h3><p>${esc(b.url.replace("https://", ""))}</p></button>`).join("")}</div>` : `<button class="btn" data-tkboards>Show my Trello boards</button>`}${TKC.err ? `<p class="note" style="color:#c2410c">${esc(TKC.err)}</p>` : ""}</div>`;
+  return `<div class="pv-sec"><h4><span>Connect the team's Trello board · once, about 2 minutes</span></h4>
+    <ol class="tk-steps">
+      <li><b>Get the key.</b> Open <a class="lnk" href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin ↗</a>, press <b>New</b>, name it "EE Hub", pick the team's workspace and save. On the next page open <b>API key</b>, press <b>Generate a new API key</b> and copy it.</li>
+      <li><b>Get the token.</b> On the same page, press the <b>Token</b> link next to the key, press <b>Allow</b>, and copy the long token Trello shows.</li>
+      <li><b>Paste both here</b> and pick the board. They are stored on the server only; the page never shows them again.</li></ol>
+    <form class="tk-add" data-tkconnect style="max-width:560px"><input name="key" placeholder="API key" autocomplete="off" required><input name="token" placeholder="Token" autocomplete="off" required><div><button class="btn sm" type="submit">Connect Trello</button></div></form>
+    ${TKC.err ? `<p class="note" style="color:#c2410c">${esc(TKC.err)}</p>` : ""}</div>`;
+}
+async function tkConnect(payload) {
+  TKC.err = "";
+  try { const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+    if (j.boards) TKC.boards = j.boards; if (j.configured) { TK.data = j; TKC = { boards: null, err: "" }; renderTaskHome(); } }
+  catch (e) { TKC.err = String(e.message || e); }
+  renderTasks(TK.open);
+}
 function renderTasks(cardId) {
   TK.open = cardId || null;
   const D = TK.data, body = $("tk-body"); if (!body) return;
   if (!D) { body.innerHTML = `<div class="pv-sec"><div class="empty"><span>Loading the Trello board…</span></div></div>`; return; }
-  if (!D.configured) { body.innerHTML = `<div class="pv-sec"><div class="empty"><b>Connect the Trello board</b><span>The hub talks to Trello through a small server function; it needs three settings in Vercel (Project ieee-asoiu → Settings → Environment Variables): <code>TRELLO_KEY</code>, <code>TRELLO_TOKEN</code> and <code>TRELLO_BOARD</code>. They are never shown in the page. After that, this page shows the board live and every change here is written to Trello.</span></div></div>`; return; }
+  if (!D.configured) { body.innerHTML = tkConnectHtml(D); return; }
   const lists = D.lists, cards = D.cards.filter(c => !TK.mine || tkIsMine(c));
   const c = D.cards.find(x => x.id === cardId);
   body.innerHTML = `<div class="pv-sec tk-bar"><div class="seg"><button class="${TK.mine ? "" : "on"}" data-tkmine="0">Whole team</button><button class="${TK.mine ? "on" : ""}" data-tkmine="1">My tasks</button></div>
@@ -287,6 +313,8 @@ function renderTasks(cardId) {
       <form class="tk-com" data-comment="${c.id}"><textarea name="text" rows="2" placeholder="Write a comment (added in Trello with your name)"></textarea><button class="btn ghost sm" type="submit">Comment</button></form></div>` : ""}`;
 }
 document.addEventListener("click", e => {
+  const pk = e.target.closest("[data-tkpick]"); if (pk) { tkConnect({ action: "pick", board: pk.dataset.tkpick }); return; }
+  if (e.target.closest("[data-tkboards]")) { tkConnect({ action: "connect-list" }); return; }
   const m = e.target.closest("[data-tkmine]"); if (m) { TK.mine = m.dataset.tkmine === "1"; renderTasks(TK.open); return; }
   const a = e.target.closest("[data-tkadd]"); if (a) { TK.adding = a.dataset.tkadd || null; renderTasks(TK.open); $("tk-body").querySelector(".tk-add textarea")?.focus(); return; }
   const mem = e.target.closest("[data-tkmem]"); if (mem) { const c = TK.data.cards.find(x => x.id === TK.open); tkDo({ action: "member", id: c.id, idMember: mem.dataset.tkmem, on: !mem.classList.contains("on") }); return; }
@@ -294,6 +322,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("submit", e => {
   const f = e.target, d = Object.fromEntries(new FormData(f));
+  if (f.dataset.tkconnect !== undefined) { e.preventDefault(); tkConnect({ action: "connect", key: d.key, token: d.token }); return; }
   if (f.dataset.addlist) { e.preventDefault(); TK.adding = null; tkDo({ action: "create", idList: f.dataset.addlist, name: d.name.trim(), due: d.due ? d.due + "T12:00:00+04:00" : null }); }
   else if (f.dataset.edit) { e.preventDefault(); tkDo({ action: "update", id: f.dataset.edit, name: d.name.trim(), desc: d.desc, idList: d.idList, due: d.due ? d.due + "T12:00:00+04:00" : "", dueComplete: !!d.dueComplete }); }
   else if (f.dataset.comment) { e.preventDefault(); if (d.text.trim()) tkDo({ action: "comment", id: f.dataset.comment, text: d.text.trim() }); }
@@ -322,15 +351,62 @@ const GUIDE = [
   ["#e6408f", "team", "Team", "Who is in Energy Electronics, who leads, and each person's profile, projects and attendance."],
   ["#3b82f6", "proj", "Projects", "Every course and workshop with its stage (idea → done), sessions, attendance and documents. The ETAP course is first."],
   ["#0c66e4", "proj", "Tasks", "Our Trello board, live. Add, move, finish and comment on tasks here and Trello updates by itself; changes made in Trello show here within 30 seconds."],
+  ["#1f9d55", "proj", "Door check-in", "On event days the attendance page has a check-in screen for the laptop at the door: people type their name, and the tracker marks them attended."],
   ["#20b25a", "ment", "Mentors", "Engineers the team scouts as mentors and speakers, and where each one is in the pipeline."],
   ["#8b5cf6", "drive", "Drive", "The team's Google Drive folder: proposals by round, approved projects and attendance lists, with sheets you can edit inside the hub."],
   ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next."],
 ];
 function renderGuide() {
   $("gv-body").innerHTML = `<div class="pv-sec"><p>This hub is new, like the branch. Sections that are still empty say what will appear there; they fill in as the team runs its first projects.</p>
-    <div class="gsteps">${GUIDE.map(([c, i, t, d], k) => `<button class="gstep" style="--gc:${c}" data-go="${k ? "#" + ["", "team", "projects", "tasks", "mentors", "files", "calendar"][k] : ""}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
+    <div class="gsteps">${GUIDE.map(([c, i, t, d], k) => `<button class="gstep" style="--gc:${c}" data-go="${k ? "#" + ["", "team", "projects", "tasks", "projects/sample/attendance", "mentors", "files", "calendar"][k] : ""}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
     <div class="pv-sec"><h4><span>On your phone</span></h4><p class="note">iPhone: open the hub in Safari → Share → Add to Home Screen. Android: Chrome menu → Add to Home screen. It opens like an app, with the EE icon.</p></div>`;
 }
+
+/* ---------- door check-in: participants type their name at the door; the attendance tracker fills itself ---------- */
+const CI = { data: {}, p: null, s: null, q: "", flash: null };
+async function ciLoad(p) { try { CI.data[p] = await (await fetch("/api/checkin?p=" + encodeURIComponent(p), { cache: "no-store" })).json(); } catch (e) { CI.data[p] = CI.data[p] || {}; } }
+/* marks with check-ins laid over the snapshot: a check-in counts as "attended" */
+function marksWithCheckins(p, A) {
+  const ci = CI.data[p] || {};
+  return { ...A, people: A.people.map(x => ({ ...x, marks: x.marks.map((m, i) => (!m || m === "X") && ci[i]?.[x.n] ? "A" : m) })) };
+}
+const ciToday = A => { const t = new Date().toISOString().slice(0, 10); const i = A.sessions.indexOf(t); if (i >= 0) return i; const j = A.sessions.findIndex(d => d >= t); return j >= 0 ? j : A.sessions.length - 1; };
+function renderCheckin(p) {
+  const P = PROJECTS.find(x => x.id === p), A = ATTENDANCE[p], v = $("ci-body");
+  if (!P || !A) { v.innerHTML = `<div class="ci-wrap"><div class="empty"><b>No participant list for this project yet</b><span>Send the list of registered people a day before the event and the check-in opens here.</span></div></div>`; return; }
+  if (CI.s === null || CI.p !== p) { CI.p = p; CI.s = ciToday(A); }
+  const ci = (CI.data[p] || {})[CI.s] || {}, here = A.people.filter(x => ci[x.n]), q = CI.q.trim().toLowerCase();
+  const hits = q.length >= 2 ? A.people.filter(x => !ci[x.n] && x.name.toLowerCase().includes(q)).slice(0, 6) : [];
+  $("ci-h").textContent = P.title;
+  v.innerHTML = `<div class="ci-wrap">
+    <div class="ci-top"><div class="seg">${A.sessions.map((d, i) => `<button class="${i === CI.s ? "on" : ""}" data-cis="${i}">S${i + 1} · ${fmtDate(d, { day: "numeric", month: "short" })}</button>`).join("")}</div>
+      <span class="ci-count"><b>${here.length}</b> of ${A.people.length} here</span></div>
+    ${CI.flash ? `<div class="ci-ok" role="status"><span>✓</span><b>Welcome, ${esc(CI.flash.split(" ")[0])}!</b><small>You're checked in for Session ${CI.s + 1}. Enjoy the session.</small></div>` : `
+    <label class="ci-ask" for="ci-q">Type your name to check in</label>
+    <input id="ci-q" class="ci-in" autocomplete="off" placeholder="e.g. Aysel" value="${esc(CI.q)}">
+    <div class="ci-hits">${hits.map(x => `<button data-cin="${x.n}">${pav(x.name)}<span>${esc(x.name)}</span><small>#${x.n}</small></button>`).join("") || (q.length >= 2 ? `<p class="note">No one by that name is on the list. Ask the organisers at the desk.</p>` : `<p class="note">Your name is on the list of selected participants.</p>`)}</div>`}
+    <details class="ci-list" ${myCode() ? "" : "hidden"}><summary>Organiser view · ${here.length} checked in</summary>
+      <div class="gsteps">${here.sort((a, b) => ci[b.n] - ci[a.n]).map(x => `<div class="gstep"><span class="gi">✓</span><span><b>${esc(x.name)} <small class="note">#${x.n}</small></b><p>${new Date(+ci[x.n]).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} <button class="lnk" data-ciundo="${x.n}">undo</button></p></span></div>`).join("") || `<p class="note">Nobody yet.</p>`}</div>
+      <p class="note">Each check-in marks the person as attended for this session in the hub's tracker right away. The Google Sheet in Drive is updated after the event.</p></details></div>`;
+  if (!CI.flash) { const i = $("ci-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+async function ciMark(n, undo) {
+  if (!myCode()) { alert("Open this screen once with your personal link (?me=…) on the check-in computer."); return; }
+  const p = CI.p, s = CI.s, A = ATTENDANCE[p], x = A.people.find(y => y.n === n);
+  CI.data[p] = CI.data[p] || {}; CI.data[p][s] = CI.data[p][s] || {};
+  if (undo) delete CI.data[p][s][n]; else { CI.data[p][s][n] = Date.now(); CI.flash = x.name; CI.q = ""; }
+  renderCheckin(p);
+  try { const r = await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: myCode(), p, s, n, undo: !!undo }) }); if (!r.ok) throw 0; }
+  catch (e) { alert("Could not save that check-in. Check the internet connection and try again."); await ciLoad(p); }
+  if (!undo) setTimeout(() => { CI.flash = null; renderCheckin(p); }, 2200);
+}
+document.addEventListener("input", e => { if (e.target.id === "ci-q") { CI.q = e.target.value; renderCheckin(CI.p); } });
+document.addEventListener("keydown", e => { if (e.target.id === "ci-q" && e.key === "Enter") { const b = document.querySelector("[data-cin]"); if (b && document.querySelectorAll("[data-cin]").length === 1) b.click(); } });
+document.addEventListener("click", e => {
+  const s = e.target.closest("[data-cis]"); if (s) { CI.s = +s.dataset.cis; renderCheckin(CI.p); return; }
+  const n = e.target.closest("[data-cin]"); if (n) { ciMark(+n.dataset.cin); return; }
+  const u = e.target.closest("[data-ciundo]"); if (u) { ciMark(+u.dataset.ciundo, true); }
+});
 
 /* ---------- router ---------- */
 function route() {
@@ -340,7 +416,8 @@ function route() {
   RAIL.querySelectorAll("button[data-c]").forEach(b => b.classList.remove("on"));
   $(view ? NAV[sec] : "nav-home").classList.add("on"); meltActive(); floatTopRow();
   if (sec === "team") renderTeam(sub);
-  else if (sec === "projects") renderProjects(sub, sub2 || "");
+  else if (sec === "projects") { renderProjects(sub, sub2 || ""); if (sub && ATTENDANCE[sub] && !CI.data[sub]) ciLoad(sub).then(() => location.hash.startsWith("#projects/" + sub) && renderProjects(sub, sub2 || "")); }
+  else if (sec === "checkin") { renderCheckin(sub); ciLoad(sub).then(() => location.hash.startsWith("#checkin") && renderCheckin(sub)); }
   else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
   else if (sec === "mentors") renderMentors();
   else if (sec === "files") renderDrive(sub, sub2);
@@ -421,5 +498,5 @@ window.addEventListener("popstate", route);
 window.addEventListener("resize", () => requestAnimationFrame(() => { railPlace(); meltLayout(); floatTopRow(); }));
 
 railPlace(); meltBuild(); requestAnimationFrame(meltLayout);
-renderMe(); renderBell(); renderHome(); route(); readIdentity(); tkLoad(true);
+renderMe(); renderBell(); renderHome(); route(); readIdentity(); tkLoad(true); loadSrvNotices(); setInterval(loadSrvNotices, 120000);
 setInterval(renderTop, 60000);

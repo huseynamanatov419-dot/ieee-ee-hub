@@ -13,14 +13,14 @@ Built with Vite. Everything the hub shows lives in `public/js/data.js`; empty li
 
 `npm install && npm run dev` to run locally; Vercel builds `dist/` on every push to `main`.
 
-## Tasks ↔ Trello
+## Server functions (`api/`)
 
-`api/trello.js` is a Vercel function that reads the team's Trello board and writes changes back to it. It needs three environment variables in Vercel (Project → Settings → Environment Variables), which never reach the browser:
-
-| Variable | Value |
+| File | What it does |
 | --- | --- |
-| `TRELLO_KEY` | API key from a Trello Power-Up (trello.com/power-ups/admin → New → API key) |
-| `TRELLO_TOKEN` | token generated next to that key (authorise read and write) |
-| `TRELLO_BOARD` | the board's short id, the part after `trello.com/b/` in its address |
+| `trello.js` | reads the Trello board and writes changes back; connected once from the Tasks page by the team lead (key + token kept in the store) |
+| `trello-hook.js` | Trello webhook: when someone is added to a card, that person gets a phone notification |
+| `checkin.js` | door check-in: saves arrivals per project and session; the attendance page counts them as attended |
+| `weekly.js` | Monday 09:00 (Baku) summary: overdue tasks per person, what is due, sessions coming up (Vercel cron) |
+| `vapid.js`, `subscribe.js`, `notify.js`, `notices.js` | Web Push, same flow as the AI & Mechatronics hub |
 
-Anyone can read the board in the hub; only someone who opened the hub with their personal link (`?me=CODE`) can create, move, finish, assign, comment on or archive cards. Trello changes show in the hub within 30 seconds.
+All of them share the Upstash store connected in Vercel Storage (shared with the AI & Mechatronics hub; every key here starts with `ee:`). Writing needs a personal-link code (`?me=CODE`).

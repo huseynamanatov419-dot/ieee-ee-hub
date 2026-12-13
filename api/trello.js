@@ -1,21 +1,16 @@
 // Trello bridge for the Energy Electronics Hub.
-// The Trello key and token live only in Vercel's environment (TRELLO_KEY, TRELLO_TOKEN, TRELLO_BOARD), never in the page.
+// Connecting is done once, inside the hub, by the owner: paste the Trello key and token, pick the board.
+// They are kept in the server store (never sent back to the page); TRELLO_KEY/TRELLO_TOKEN/TRELLO_BOARD in Vercel also work.
 // GET  /api/trello          -> the board: lists, open cards, members, labels (anyone can read)
 // POST /api/trello {code,…} -> change the board; only someone with a personal link (?me=CODE) can write
-import { createHash } from "node:crypto";
+import { redis } from "./_store.js";
+import { whoIs, OWNER } from "./_team.js";
 
-const WRITERS = {
-  "0f7a51dd77b62c04cca226b1a229a2853ebc877aa60ba587f4cae2028d35d598": "Hüseyn Amanatov",
-  "f7477fee4e41f8c0ff3e066ab35ebe5bb1e70e1f30a1bea4decfa1098ed04fc7": "Nilufer Cavadlı",
-  "9eeafc48023631337f4db38341ad438818b803144e4bdd424e6a29488475b191": "Nilufer Seferli",
-  "a4e8dfdf1069b55b6d83cd397c40243ec65f2bc450eccffdd08fccbc697a0193": "Gulbahar Ahmedzade",
-  "dd84e5842956ec9b203592e51dfe0f23135d709a42c4db754b2546fc1069ee10": "Salman Hacıyev"
-};
 const API = "https://api.trello.com/1";
-
-function env() {
+async function cfg() {
   const { TRELLO_KEY: key, TRELLO_TOKEN: token, TRELLO_BOARD: board } = process.env;
-  return key && token && board ? { key, token, board } : null;
+  if (key && token && board) return { key, token, board };
+  try { return (await redis.get("ee:trello")) || null; } catch (e) { return null; }
 }
 async function t(e, method, path, params = {}) {
   const q = new URLSearchParams({ key: e.key, token: e.token });
@@ -38,15 +33,31 @@ async function board(e) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const e = env();
-  if (!e) return res.status(200).json({ configured: false });
   try {
+    const body = req.method === "POST" ? (typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {})) : {};
+    const who = req.method === "POST" ? whoIs(body.code) : null;
+    /* one-time connection, owner only */
+    if (["connect", "pick", "connect-list"].includes(body.action)) {
+      if (who !== OWNER) return res.status(403).json({ error: "Only the team lead can connect Trello." });
+      if (body.action === "connect") {
+        const e = { key: String(body.key || "").trim(), token: String(body.token || "").trim() };
+        const me = await t(e, "GET", "/members/me", { fields: "fullName" });
+        const boards = await t(e, "GET", "/members/me/boards", { filter: "open", fields: "name,url" });
+        await redis.set("ee:trello", { ...e, board: null, by: me.fullName });
+        return res.status(200).json({ configured: false, step: "board", boards });
+      }
+      const e = await redis.get("ee:trello"); if (!e) return res.status(400).json({ error: "Connect first." });
+      if (body.action === "connect-list") return res.status(200).json({ configured: false, step: "board", boards: await t(e, "GET", "/members/me/boards", { filter: "open", fields: "name,url" }) });
+      e.board = String(body.board); await redis.set("ee:trello", e);
+      try { await t(e, "POST", "/webhooks", { callbackURL: `https://${req.headers.host}/api/trello-hook`, idModel: e.board, description: "Energy Electronics Hub" }); } catch (x) {}
+      return res.status(200).json(await board(e));
+    }
+    const e = await cfg();
+    if (!e || !e.board) return res.status(200).json({ configured: false, step: e && !e.board ? "board" : "connect" });
     if (req.method === "GET") return res.status(200).json(await board(e));
     if (req.method !== "POST") return res.status(405).json({ error: "method" });
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const who = WRITERS[createHash("sha256").update(String(body.code || "")).digest("hex")];
     if (!who) return res.status(403).json({ error: "Open the hub with your personal link to edit tasks." });
-    const by = `\n\n— ${who}, via the Energy Electronics Hub`;
+    if (body.action === "boards") return res.status(200).json({ boards: await t(e, "GET", "/members/me/boards", { filter: "open", fields: "name,url" }) });
     switch (body.action) {
       case "create": {
         const c = await t(e, "POST", "/cards", { idList: body.idList, name: String(body.name || "").slice(0, 300), desc: body.desc || "", due: body.due || null, pos: "bottom" });
@@ -61,11 +72,11 @@ export default async function handler(req, res) {
         break;
       }
       case "member": await t(e, body.on ? "POST" : "DELETE", body.on ? `/cards/${body.id}/idMembers` : `/cards/${body.id}/idMembers/${body.idMember}`, body.on ? { value: body.idMember } : {}); break;
-      case "comment": await t(e, "POST", `/cards/${body.id}/actions/comments`, { text: String(body.text || "").slice(0, 2000) + by }); break;
+      case "comment": await t(e, "POST", `/cards/${body.id}/actions/comments`, { text: String(body.text || "").slice(0, 2000) + `\n\n— ${who}, via the Energy Electronics Hub` }); break;
       default: return res.status(400).json({ error: "unknown action" });
     }
     return res.status(200).json(await board(e));
   } catch (err) {
-    return res.status(err.status === 401 ? 502 : 500).json({ error: String(err.message || err) });
+    return res.status(err.status === 401 ? 400 : 500).json({ error: err.status === 401 ? "Trello did not accept the key or token. Check that both were copied whole." : String(err.message || err) });
   }
 }
