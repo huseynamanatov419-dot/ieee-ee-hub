@@ -1,0 +1,47 @@
+/* Visual effects (public/js/features/fx.js). Everything is off when the system asks for reduced motion. */
+.fx-head { position: relative; isolation: isolate; overflow: hidden; }
+.fx-head > :not(.fx-circ) { position: relative; z-index: 1; }
+.fx-circ { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .85;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18%, #000 82%, transparent 100%); }
+.fx-tr, .fx-link, .fx-wave, .fx-chip line { fill: none; stroke: color-mix(in srgb, var(--accent) 28%, transparent); stroke-width: 1.4; }
+.fx-chip rect { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 1.4; }
+.fx-pad { fill: var(--sheet, #fff); stroke: color-mix(in srgb, var(--accent) 60%, transparent); stroke-width: 1.4; }
+.fx-pulse { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 34 1400; filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 2px var(--accent)); animation: fxRun 18s linear infinite; }
+@keyframes fxRun { from { stroke-dashoffset: 1426; } to { stroke-dashoffset: 0; } }
+.fx-wave { stroke-dasharray: 6 8; animation: fxDash 9s linear infinite; }
+@keyframes fxDash { to { stroke-dashoffset: -56; } }
+.fx-on .fx-pad { animation: fxBlink 7.2s ease-in-out infinite; }
+@keyframes fxBlink { 50% { fill: color-mix(in srgb, var(--accent) 55%, var(--sheet, #fff)); } }
+
+/* cards: 3D tilt with a light that follows the cursor */
+.fx-on :is(.at-kpi, .kpi, .card, .at-card, .pcard, .rcard, .dtile, .guide-card, .gd-card, .dps-c) { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; transform-style: preserve-3d; will-change: transform; }
+.fx-tilt { box-shadow: 0 22px 40px -22px var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent) !important;
+  background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 13%, transparent), transparent 60%) !important; }
+
+/* page entrance */
+.fx-in { animation: fxUp .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
+@keyframes fxUp { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(3px); } }
+.fx-on .sheet-h h2 { background: linear-gradient(90deg, var(--fg) 0 40%, var(--accent) 50%, var(--fg) 60% 100%); background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fxShine 1.6s ease-out .15s 1 both; }
+@keyframes fxShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) { .fx-pulse, .fx-wave, .fx-pad, .fx-in, .sheet-h h2 { animation: none !important; } }
+
+/* notifications onboarding card (public/js/features/push.js) */
+.push-card { position: fixed; right: 18px; bottom: 18px; z-index: 95; width: min(400px, calc(100vw - 24px)); padding: 18px 18px 14px; border-radius: 22px;
+  background: var(--bg); backdrop-filter: blur(16px); border: 1px solid var(--line-2); box-shadow: 0 30px 80px -24px var(--shadow); animation: fxUp .45s cubic-bezier(.2,.8,.2,1) both; }
+.push-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; border-radius: 22px 22px 0 0; background: linear-gradient(90deg, var(--accent), #ff6b81, var(--accent)); background-size: 200% 100%; animation: fxShine 3s linear infinite; }
+.pc-x { position: absolute; top: 10px; right: 12px; color: var(--muted); }
+.pc-top { display: flex; gap: 12px; align-items: flex-start; }
+.pc-top b { font-size: 15px; } .pc-top p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.pc-bell { font-size: 26px; line-height: 1; animation: pcRing 2.8s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes pcRing { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 82% { transform: rotate(-12deg); } 89% { transform: rotate(6deg); } }
+.pc-devs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+.pc-dev { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--panel-2); font-weight: 600; }
+.pc-dev span { font-size: 22px; } .pc-dev small { font: 500 10px var(--f-mono, monospace); color: var(--accent); }
+.pc-dev.sug { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.pc-steps { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; gap: 10px; }
+.pc-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+.pc-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font: 700 12px var(--f-mono, monospace); }
+.pc-ic { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 12px; }
+.pc-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.pc-later { color: var(--muted); font-size: 13px; text-decoration: underline; margin-top: 6px; }

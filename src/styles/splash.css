@@ -1,0 +1,53 @@
+/* Entry screen (public/js/features/splash.js) */
+.sp-lock, .sp-lock body { overflow: hidden; }
+.splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(1200px 700px at 50% 45%, color-mix(in srgb, var(--accent) 9%, var(--bg)), var(--bg) 70%); color: var(--fg); transition: opacity .7s ease, transform .7s cubic-bezier(.7,0,.3,1), filter .7s; }
+.splash.out { opacity: 0; transform: scale(1.06); filter: blur(6px); pointer-events: none; }
+.sp-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-bg path { fill: none; stroke: color-mix(in srgb, var(--accent) 22%, transparent); stroke-width: 1.5; stroke-dasharray: 600; stroke-dashoffset: 600; animation: spDraw 2.4s .2s ease-out forwards; }
+.sp-bg circle { fill: var(--bg); stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 1.5; opacity: 0; animation: spFade .6s 1.8s forwards; }
+.splash.on .sp-bg path { stroke: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); transition: stroke .3s; }
+@keyframes spDraw { to { stroke-dashoffset: 0; } } @keyframes spFade { to { opacity: 1; } }
+.sp-in { position: relative; display: grid; justify-items: center; text-align: center; padding: 24px; animation: fxUp .8s cubic-bezier(.2,.8,.2,1) both; }
+.sp-logo { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; color: var(--muted); background: var(--panel-2, rgba(255,255,255,.5)); border: 1px solid var(--line-2); box-shadow: 0 20px 50px -24px var(--shadow); transition: color .4s, box-shadow .4s, background .4s; }
+.sp-logo svg { width: 58px; height: 58px; }
+.sp-eye { fill: currentColor; } .sp-gear { transform-origin: 16px 16px; }
+.splash.on .sp-logo { color: #fff; background: var(--accent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 60px color-mix(in srgb, var(--accent) 55%, transparent); }
+.splash.on .sp-gear { animation: spSpin 1.2s cubic-bezier(.3,0,.2,1); }
+.splash.on .sp-eye { animation: spEye .5s both; } .splash.on .e2 { animation-delay: .12s; } .splash.on .e3 { animation-delay: .24s; }
+@keyframes spSpin { to { transform: rotate(180deg); } } @keyframes spEye { 50% { transform: scale(1.8); filter: drop-shadow(0 0 3px #fff); } }
+.sp-eye { transform-box: fill-box; transform-origin: center; }
+.sp-eyebrow { margin: 22px 0 6px; font: 600 11px var(--f-mono, monospace); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.sp-title { margin: 0; font-size: clamp(34px, 6vw, 56px); letter-spacing: -.03em; line-height: 1; }
+.sp-title span { color: var(--accent); }
+.sp-hi { margin: 12px 0 34px; color: var(--muted); font-size: 16px; }
+.sp-track { --k: 0; position: relative; width: min(340px, 82vw); height: 62px; border-radius: 999px; background: var(--panel-2, rgba(255,255,255,.6)); border: 1px solid var(--line-2); box-shadow: inset 0 2px 8px -4px var(--shadow); }
+.sp-src { position: absolute; left: 18px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.sp-wire { position: absolute; left: 23px; top: 50%; height: 3px; margin-top: -1.5px; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #ffb3c0)); box-shadow: 0 0 calc(6px + 10px * var(--k)) var(--accent); }
+.sp-wire::after { content: ""; position: absolute; inset: -1px 0; background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(255,255,255,.9) 14px 18px); animation: spCurrent .6s linear infinite; opacity: calc(.3 + var(--k)); border-radius: 3px; }
+@keyframes spCurrent { to { background-position: 18px 0; } }
+.sp-plug { position: absolute; left: 4px; top: 4px; width: 54px; height: 54px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: flex-end; gap: 3px; padding-right: 6px;
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000)); box-shadow: 0 10px 24px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.35); z-index: 2; }
+.sp-plug i { display: block; width: 10px; height: 4px; border-radius: 2px; background: #f4f4f4; box-shadow: 0 1px 0 rgba(0,0,0,.25); transform: translateX(9px); }
+.sp-plug { flex-direction: column; justify-content: center; align-items: flex-end; }
+.sp-plug:active { cursor: grabbing; } .sp-plug:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
+.splash.on .sp-plug { animation: none; }
+@keyframes spNudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 14px; } 90% { translate: 0; } }
+.sp-track.snap .sp-plug, .sp-track.snap .sp-wire { transition: transform .35s cubic-bezier(.3,1.4,.5,1), width .35s cubic-bezier(.3,1.4,.5,1); }
+.sp-sock { position: absolute; right: 8px; top: 8px; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; cursor: pointer; border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
+.sp-sock b { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 25%, var(--bg)); transition: background .3s, box-shadow .3s; }
+.splash.on .sp-sock { border-style: solid; border-color: var(--accent); } .splash.on .sp-sock b { background: #3cff8f; box-shadow: 0 0 14px #3cff8f, 0 0 30px #3cff8f; }
+.sp-hint { margin: 16px 0 0; font: 500 12px var(--f-mono, monospace); color: var(--muted); letter-spacing: .06em; }
+@media (prefers-reduced-motion: reduce) { .splash *, .splash { animation: none !important; transition: opacity .3s !important; } .sp-bg path { stroke-dashoffset: 0; } .sp-bg circle { opacity: 1; } }
+.splash.on .sp-plug { box-shadow: 0 0 0 4px #3cff8f, 0 0 26px #3cff8f, 0 0 60px color-mix(in srgb, #3cff8f 50%, transparent); transition: box-shadow .3s; }
+/* progress ring around the logo */
+.sp-ring { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.sp-prog { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(0deg); overflow: visible; }
+.sp-rt { fill: none; stroke: color-mix(in srgb, var(--accent) 14%, transparent); stroke-width: 3; }
+.sp-rb { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; filter: drop-shadow(0 0 4px var(--accent)); }
+.sp-dot { fill: #fff; stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 2px var(--accent)); }
+.splash.on .sp-rb { stroke: #3cff8f; filter: drop-shadow(0 0 8px #3cff8f); transition: stroke .25s; }
+.splash.on .sp-dot { opacity: 0; transition: opacity .2s; }
+.splash.on .sp-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #3cff8f; animation: spPulse .6s ease-out forwards; }
+@keyframes spPulse { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.sp-ring .sp-logo { box-shadow: none; }
+.sp-hi { margin-bottom: 8px !important; }
