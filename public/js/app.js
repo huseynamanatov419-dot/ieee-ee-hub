@@ -112,7 +112,7 @@ let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d
 
 function renderTeam(sel) {
   const lead = TEAM.filter(m => m.tier === "lead"), mem = TEAM.filter(m => m.tier !== "lead"), m = TEAM.find(x => x.id === sel);
-  const node = x => `<button class="node2 ${x.id === sel ? "sel" : ""}" data-go="#team/${x.id}">${avatar(x, "lg")}<span class="nm">${esc(x.name)}</span><span class="rl"><span class="tier-dot" style="background:${tierOf(x.tier).color}"></span>${esc(x.role)}</span></button>`;
+  const node = x => `<button class="node2 ${x.id === sel ? "sel" : ""}" data-go="#team/${x.id}">${avatar(x, "lg")}<span class="nm">${x.name ? esc(x.name) : `<span class="note">empty place</span>`}</span><span class="rl"><span class="tier-dot" style="background:${tierOf(x.tier).color}"></span>${esc(x.role)}</span></button>`;
   $("tv-body").innerHTML = `
     <div class="pv-sec"><h4><span>Structure</span><span class="legend2">${Object.values(TIERS).map(t => `<span><i style="background:${t.color}"></i>${t.label}</span>`).join("")}</span></h4>
       <div class="org2"><div class="row">${lead.map(node).join("")}</div><div class="row">${mem.map(node).join("")}</div></div></div>
@@ -127,7 +127,7 @@ function renderTeam(sel) {
 }
 /* ---------- projects: overview + attendance, one page per project ---------- */
 const attOf = id => ATTENDANCE[id] && (typeof CI !== "undefined" ? marksWithCheckins(id, ATTENDANCE[id]) : ATTENDANCE[id]);
-const held = d => Date.now() >= new Date(d + "T00:00:00+04:00").getTime();
+const held = d => !!d && Date.now() >= new Date(d + "T00:00:00+04:00").getTime();
 /* a session counts as held once its date has passed or anyone has a mark for it */
 const sHeld = (A, i) => held(A.sessions[i]) || A.people.some(p => p.marks[i]);
 function attStats(P) {
@@ -140,7 +140,7 @@ function attStats(P) {
 const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["original", "Original file"], ["mentors", "Mentor fits"], ["attendance", "Attendance"]].filter(([k]) => k !== "original" || p.file).filter(([k]) => k !== "mentors" || p.fit).map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
 function renderProjects(id, tab = "") {
   const p = PROJECTS.find(x => x.id === id);
-  $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}${p.sample ? " · example" : ""}` : "Team · Projects";
+  $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}${p.sample ? " · template" : ""}` : "Team · Projects";
   $("pv-h").textContent = p ? p.title : "Projects";
   if (!p) {
     $("pv-body").innerHTML = `<div class="pv-sec"><div class="at-top">${STAGES.map(([k, l]) => `<div class="at-kpi ${k === "proposed" ? "hl" : ""}"><div class="k">${l}</div><div class="v">${PROJECTS.filter(x => x.status === k).length}</div></div>`).join("")}</div></div>
@@ -153,7 +153,7 @@ function renderProjects(id, tab = "") {
   const l = leadOf(p), si = STAGES.findIndex(s => s[0] === p.status), A = attOf(p.id), st = A ? attStats(A) : [];
   const nHeld = A ? A.sessions.filter((d, i) => sHeld(A, i)).length : 0;
   $("pv-body").innerHTML = projTabs(p, "") + `
-    ${p.sample ? `<div class="pv-sec"><div class="empty"><b>This is an example project</b><span>It shows how a project page, its sessions and its attendance tracker look. It goes away when the first real project is approved.</span></div></div>` : ""}
+    ${p.sample ? `<div class="pv-sec"><div class="empty"><b>Template project</b><span>A ready attendance setup with 20 empty places: copy it for the next event, or fill it in directly.</span></div></div>` : ""}
     <div class="pv-sec"><h4><span>Stage</span></h4><div class="pipe">${STAGES.map(([, n], i) => `<div class="${i < si ? "done" : i === si ? "cur" : ""}">${n}</div>`).join("")}</div>
       <div class="facts"><div class="fact"><div class="k">${l ? "Project lead" : "Idea by"}</div><div class="v">${l ? esc(l.name) : ideaBy(p).map(m => esc(m.name)).join(", ") || "IEEE ASOIU team"}</div></div><div class="fact"><div class="k">Sessions</div><div class="v">${p.sessions || "—"}${p.duration ? ` <small class="note">· ${esc(p.duration)}</small>` : ""}</div></div>
         <div class="fact"><div class="k">When</div><div class="v">${esc(p.when || "—")}</div></div>${p.round ? `<div class="fact"><div class="k">Proposal round</div><div class="v">${p.round} Proposals</div><a class="lnk" data-go="#files/proposed/${p.round}">In Team Drive ›</a></div>` : ""}${p.budget ? `<div class="fact"><div class="k">Budget</div><div class="v">${esc(p.budget)}</div></div>` : ""}${p.cert ? `<div class="fact"><div class="k">Certificate</div><div class="v" style="font-weight:500">${esc(p.cert)}</div></div>` : ""}
@@ -208,7 +208,7 @@ function attendancePage(p) {
   const st = attStats(A), nH = A.sessions.filter((d, i) => sHeld(A, i)).length;
   const rows = st.filter(x => (attF === "all" || (attF === "ok" ? x.ok : !x.ok)) && x.name.toLowerCase().includes(attQ.toLowerCase()));
   const MK = { A: ["s-A", "Attended"], X: ["s-X", "Absent"], E: ["s-E", "Excused"], "": ["s-N", "Not held"] };
-  return `${A.sample ? `<div class="pv-sec"><div class="empty"><b>Sample data</b><span>Ten example rows (all named Hüseyn Amanatov) so you can see the tracker working. Real names replace them after the first session.</span></div></div>` : ""}
+  return `${A.sample ? `<div class="pv-sec"><div class="empty"><b>Template</b><span>20 empty places, ready for the next event. Send the list of selected participants and the dates, and they go in here and in the Google Sheet.</span></div></div>` : ""}
     <div class="pv-sec"><div class="at-top">
       <div class="at-kpi hl"><div class="k">Certificate</div><div class="v">${st.filter(x => x.ok).length} <small>of ${st.length}</small></div><div class="d">attended ≥ ${Math.round(A.rule * 100)}% of counted sessions</div></div>
       <div class="at-kpi"><div class="k">Participants</div><div class="v">${st.length}</div></div>
@@ -219,8 +219,8 @@ function attendancePage(p) {
     <div class="pv-sec"><div class="ci-cta"><div><b>Door check-in</b><p class="note">On the day, open this on the laptop at the door: people type their name and this tracker fills itself.</p></div><button class="btn" data-go="#checkin/${p.id}">Open check-in screen</button></div></div>
     <div class="pv-sec"><h4><span>Participants</span><span class="legend2"><span><i class="c-att"></i>Attended</span><span><i class="c-abs"></i>Absent</span><span><i class="c-exc"></i>Excused (not counted)</span></span></h4>
       <div class="att-tools"><input id="att-q" placeholder="Search a name" value="${esc(attQ)}" aria-label="Search participants"><div class="seg">${[["all", "All"], ["ok", "Certificate"], ["no", "No certificate"]].map(([k, l]) => `<button class="${attF === k ? "on" : ""}" data-attf="${k}">${l}</button>`).join("")}</div></div>
-      <div class="att-table" role="table" style="--ns:${A.sessions.length}"><div class="att-r h" role="row"><span>№</span><span>Full name</span>${A.sessions.map((d, i) => `<span title="${fmtDate(d)}">S${i + 1}</span>`).join("")}<span>Count</span><span>Progress</span><span>Certificate</span></div>
-      ${rows.map(x => `<div class="att-r" role="row"><span>${x.n}</span><span class="nm">${esc(x.name)}</span>${x.marks.map(m => `<span><i class="mk ${MK[m][0]}" title="${MK[m][1]}">${m || "–"}</i></span>`).join("")}<span>${x.att}/${x.counted}</span><span><i class="sbar ${x.ok ? "ok" : ""}"><i style="width:${Math.round(x.pct * 100)}%"></i></i><small>${Math.round(x.pct * 100)}%</small></span><span><span class="pill ${x.ok ? "ok" : "no"}">${x.ok ? "Awarded" : "Not awarded"}</span></span></div>`).join("")}</div></div>
+      <div class="att-table" role="table" style="--ns:${A.sessions.length}"><div class="att-r h" role="row"><span>№</span><span>Full name</span>${A.sessions.map((d, i) => `<span title="${d ? fmtDate(d) : "date not set"}">S${i + 1}</span>`).join("")}<span>Count</span><span>Progress</span><span>Certificate</span></div>
+      ${rows.map(x => `<div class="att-r" role="row"><span>${x.n}</span><span class="nm">${x.name ? esc(x.name) : `<span class="note">empty place</span>`}</span>${x.marks.map(m => `<span><i class="mk ${MK[m][0]}" title="${MK[m][1]}">${m || "–"}</i></span>`).join("")}<span>${x.att}/${x.counted}</span><span><i class="sbar ${x.ok ? "ok" : ""}"><i style="width:${Math.round(x.pct * 100)}%"></i></i><small>${Math.round(x.pct * 100)}%</small></span><span><span class="pill ${x.ok ? "ok" : "no"}">${!x.counted ? "—" : x.ok ? "Awarded" : "Not awarded"}</span></span></div>`).join("")}</div></div>
     ${ME === OWNER_NAME && myCode() ? gasPanel() : ""}
     <div class="pv-sec"><h4><span>The live sheet</span><a class="lnk" href="https://docs.google.com/spreadsheets/d/${A.sheet}/edit" target="_blank" rel="noopener">Open in Google Sheets ↗</a></h4>${sheetFrame(A.sheet, "Attendance tracker")}</div>`;
 }
@@ -443,16 +443,16 @@ function ciOpen(p) {
   const d = CI.data[p] || {}, fin = d.final || {};
   return Object.entries(d).filter(([k]) => /^\d+$/.test(k) && !fin[k]).map(([s, h]) => { const t = Object.values(h).map(Number); return { s: +s, n: t.length, closes: Math.max(...t) + 3600e3 }; });
 }
-const ciToday = A => { const t = new Date().toISOString().slice(0, 10); const i = A.sessions.indexOf(t); if (i >= 0) return i; const j = A.sessions.findIndex(d => d >= t); return j >= 0 ? j : A.sessions.length - 1; };
+const ciToday = A => { if (!A.sessions.some(Boolean)) return 0; const t = new Date().toISOString().slice(0, 10); const i = A.sessions.indexOf(t); if (i >= 0) return i; const j = A.sessions.findIndex(d => d >= t); return j >= 0 ? j : A.sessions.length - 1; };
 function renderCheckin(p) {
   const P = PROJECTS.find(x => x.id === p), A = ATTENDANCE[p], v = $("ci-body");
   if (!P || !A) { v.innerHTML = `<div class="ci-wrap"><div class="empty"><b>No participant list for this project yet</b><span>Send the list of registered people a day before the event and the check-in opens here.</span></div></div>`; return; }
   if (CI.s === null || CI.p !== p) { CI.p = p; CI.s = ciToday(A); }
   const ci = (CI.data[p] || {})[CI.s] || {}, here = A.people.filter(x => ci[x.n]), q = CI.q.trim().toLowerCase();
-  const hits = q.length >= 2 ? A.people.filter(x => !ci[x.n] && x.name.toLowerCase().includes(q)).slice(0, 6) : [];
+  const hits = q.length >= 2 ? A.people.filter(x => x.name && !ci[x.n] && x.name.toLowerCase().includes(q)).slice(0, 6) : [];
   $("ci-h").textContent = P.title;
   v.innerHTML = `<div class="ci-wrap">
-    <div class="ci-top"><div class="seg">${A.sessions.map((d, i) => `<button class="${i === CI.s ? "on" : ""}" data-cis="${i}">S${i + 1} · ${fmtDate(d, { day: "numeric", month: "short" })}</button>`).join("")}</div>
+    <div class="ci-top"><div class="seg">${A.sessions.map((d, i) => `<button class="${i === CI.s ? "on" : ""}" data-cis="${i}">S${i + 1}${d ? " · " + fmtDate(d, { day: "numeric", month: "short" }) : ""}</button>`).join("")}</div>
       <span class="ci-count"><b>${here.length}</b> of ${A.people.length} here</span></div>
     ${CI.flash ? `<div class="ci-ok" role="status"><span>✓</span><b>Welcome, ${esc(CI.flash.split(" ")[0])}!</b><small>You're checked in for Session ${CI.s + 1}. Enjoy the session.</small></div>` : `
     <label class="ci-ask" for="ci-q">Type your name to check in</label>

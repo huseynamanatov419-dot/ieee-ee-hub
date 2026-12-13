@@ -74,8 +74,8 @@ const PROJECTS = [
     sessions: 6, when: "Dates not set", tags: ["Power systems", "Simulation", "ETAP"], fit: ["etap"],
     links: [["ETAP system elements", "https://etap.com/product/system-elements"]] },
   { id: "sample", status: "approved", lead: "huseyn", sample: true, title: "Sample Workshop",
-    blurb: "An example project that shows how a finished page looks: five sessions, ten sample participants and a live attendance tracker. Replaced once the first real project is approved.",
-    sessions: 5, when: "10 Jan – 7 Feb 2027 (example)", tags: ["Example"] },
+    blurb: "A ready-to-use template: five sessions and 20 empty places in a live attendance tracker. Names and dates go in when an event is set.",
+    sessions: 5, when: "Dates not set", tags: ["Template"] },
 ];
 
 /* ---------- CALENDAR — { date: "YYYY-MM-DD", time, kind: "session"|"meeting"|"deadline"|"event", title, note, proj } ---------- */
@@ -112,8 +112,8 @@ const DRIVE_FILES = [
    marks per session: "A" attended · "X" absent · "E" excused (not counted) · "" not held yet ---------- */
 const ATTENDANCE = {
   sample: { sheet: "1AJbpwsOw1sGUna0dhIHzFn4NnChbV_koD6Wxn0ilJRU", sample: true,
-    sessions: ["2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31", "2027-02-07"], rule: 0.8,
-    people: ["AAAAA", "AAXAA", "AAAEA", "AXAAA", "AAAAX", "AEAAA", "XAAAA", "AAAAA", "AXXAA", "AAEAA"].map((m, i) => ({ n: i + 1, name: "Hüseyn Amanatov", marks: m.split("") })) },
+    sessions: ["", "", "", "", ""], rule: 0.8,
+    people: Array.from({ length: 20 }, (_, i) => ({ n: i + 1, name: "", marks: ["", "", "", "", ""] })) },
 };
 
 /* ---------- TASKS — read live from the team's Trello board through /api/trello (see README) ---------- */
