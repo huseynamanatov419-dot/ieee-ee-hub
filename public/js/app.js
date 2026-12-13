@@ -79,21 +79,21 @@ function renderHome() {
     <button class="mem" data-go="#team/${m.id}" aria-label="${esc(m.name)}, ${esc(m.role)}">${avatar(m)}<span class="who"><div class="nm">${esc(m.name)}</div><div class="rl"><span class="tier-dot" style="background:${tierOf(m.tier).color}"></span>${esc(m.role)}</div></span></button>`).join("");
   $("branch-home").innerHTML = BRANCH.length ? `<div class="roster">${BRANCH.map(b => `<div class="mem">${pav(b.name)}<span class="who"><div class="nm">${esc(b.name)}</div><div class="rl">${esc(b.role)}</div></span></div>`).join("")}</div>`
     : `<div class="empty"><b>Branch leadership will appear here</b><span>The IEEE ASOIU Student Branch is newly established. Chair, Vice-Chair, Secretary, Treasurer and Counselor go here once announced.</span></div>`;
-  $("proj-home").innerHTML = PROJECTS.map(projCard).join("") + `<div class="pj-slot"><b>Next project</b><span>A workshop, field trip or competition the team runs next.</span></div>`;
-  $("mentor-home").innerHTML = MENTORS.length ? `<div class="roster">${MENTORS.slice(0, 6).map(mentorRow).join("")}</div>`
-    : `<div class="empty"><b>No mentors scouted yet</b><span>Power-systems engineers, power-electronics researchers and energy-sector speakers the team finds go here, with where each one is in the pipeline.</span></div>`;
+  $("proj-home").innerHTML = PROJECTS.filter(p => !p.sample).map(projCard).join("");
+  $("mentor-home").innerHTML = `<div class="at-top"><div class="at-kpi hl"><div class="k">Scouted</div><div class="v">${MENTORS.length}</div></div><div class="at-kpi"><div class="k">Picked by 2+</div><div class="v">${MENTORS.filter(m => m.scouts.length > 1).length}</div></div></div>
+    <div class="mlist" style="margin-top:10px">${MENTORS.filter(m => m.scouts.length > 2).map(m => mentorRow(m)).join("")}</div>`;
   $("cal-home").innerHTML = weekStrip() + nextEvents(3);
   $("drive-home").innerHTML = `<div class="ee-grid">${dKids(DRIVE_FOLDER).map(k => `<button class="pj" data-go="#files/${k.key}"><div class="pj-m"><span class="st">📁</span><span class="tag">${dDeep(k.id)} item${dDeep(k.id) === 1 ? "" : "s"}</span></div><h3>${esc(k.title)}</h3><p>${esc(k.blurb)}</p></button>`).join("")}</div>`;
   renderTaskHome();
 }
 const leadOf = p => TEAM.find(m => m.id === p.lead);
+const ideaBy = p => (p.idea || []).map(id => TEAM.find(m => m.id === id)).filter(Boolean);
 function projCard(p) {
-  const l = leadOf(p);
+  const l = leadOf(p) || ideaBy(p)[0];
   return `<button class="pj" data-go="#projects/${p.id}"><div class="pj-m"><span class="st ${p.status}">${stageName(p.status)}</span>${p.sessions ? `<span class="tag">${p.sessions} sessions</span>` : ""}</div>
     <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p>
-    <div class="pj-m">${l ? `${pav(l.name)}<span class="note">Lead · ${esc(l.name)}</span>` : ""}<span class="note" style="margin-left:auto">${esc(p.when || "")}</span></div></button>`;
+    <div class="pj-m">${l ? `${pav(l.name)}<span class="note">${p.lead ? "Lead" : "Idea"} · ${esc(l.name)}</span>` : `<span class="note">Idea · IEEE ASOIU team</span>`}<span class="note" style="margin-left:auto">${esc(p.when || "")}</span></div></button>`;
 }
-function mentorRow(m) { return `<a class="mem" href="${esc(m.url || "#")}" target="_blank" rel="noopener">${pav(m.name)}<span class="who"><div class="nm">${esc(m.name)}</div><div class="rl">${esc(m.field || "")}</div></span></a>`; }
 function weekStrip() {
   const t = new Date(), mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
   return `<div class="wk">${Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const iso = d.toISOString().slice(0, 10), has = EVENTS.some(e => e.date === iso);
@@ -120,7 +120,8 @@ function renderTeam(sel) {
       <div class="prof">${avatar(m, "xl")}<div><h3>${esc(m.name)}</h3><div class="note">${esc(m.role)} · Energy Electronics · IEEE ASOIU</div>
         ${m.about ? `<p>${esc(m.about)}</p>` : `<p class="note">About, focus areas and links will be added.</p>`}
         <div class="tags">${(m.focus || []).map(f => `<span class="tag">${esc(f)}</span>`).join("")}${m.linkedin ? `<a class="tag hl" href="${esc(m.linkedin)}" target="_blank" rel="noopener">LinkedIn ›</a>` : ""}</div></div></div>
-      <div class="facts"><div class="fact"><div class="k">Projects led</div><div class="v">${PROJECTS.filter(p => p.lead === m.id).map(p => esc(p.title)).join(", ") || "—"}</div></div>
+      <div class="facts"><div class="fact"><div class="k">Projects proposed / led</div><div class="v">${PROJECTS.filter(p => p.lead === m.id || (p.idea || []).includes(m.id)).map(p => `<a class="lnk" data-go="#projects/${p.id}">${esc(p.title)}</a>`).join("<br>") || "—"}</div></div>
+        <div class="fact"><div class="k">Mentors scouted</div><div class="v">${MENTORS.filter(x => x.scouts.includes(m.id)).length}</div><a class="lnk" data-go="#mentors">Mentor Network ›</a></div>
         <div class="fact"><div class="k">Sessions on duty</div><div class="v">—</div></div><div class="fact"><div class="k">Attendance</div><div class="v">—</div></div></div></div>` : ""}
     <div class="pv-sec"><h4><span>Branch Lead Team</span></h4>${$("branch-home").innerHTML}</div>`;
 }
@@ -136,7 +137,7 @@ function attStats(P) {
     return { ...p, att, counted, pct, ok: pct >= P.rule };
   });
 }
-const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["attendance", "Attendance"]].map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
+const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["original", "Original file"], ["mentors", "Mentor fits"], ["attendance", "Attendance"]].filter(([k]) => k !== "original" || p.file).filter(([k]) => k !== "mentors" || p.fit).map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
 function renderProjects(id, tab = "") {
   const p = PROJECTS.find(x => x.id === id);
   $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}${p.sample ? " · example" : ""}` : "Team · Projects";
@@ -147,22 +148,27 @@ function renderProjects(id, tab = "") {
     return;
   }
   if (tab === "attendance") { $("pv-body").innerHTML = projTabs(p, tab) + attendancePage(p); return; }
+  if (tab === "original") { $("pv-body").innerHTML = projTabs(p, tab) + `<div class="pv-sec"><div class="dpdf"><iframe src="/d/${p.file}.pdf" title="${esc(p.title)}"></iframe></div><p class="note" style="margin-top:8px">The proposal as submitted (PDF copy). <a class="lnk" href="https://drive.google.com/file/d/${p.file}/view" target="_blank" rel="noopener">Open the original in Drive ↗</a></p></div>`; return; }
+  if (tab === "mentors") { const f = fitsFor(p, 20); $("pv-body").innerHTML = projTabs(p, tab) + `<div class="pv-sec"><h4><span>Mentors who fit this project · ${f.length}</span><span class="legend2">matched on ${esc((p.fit || []).slice(0, 6).join(", "))}…</span></h4>${f.length ? `<div class="mlist">${f.map((m, i) => mentorRow(m, { open: i < 2 })).join("")}</div>` : `<div class="empty"><span>No one in the network matches yet.</span></div>`}</div>`; return; }
   const l = leadOf(p), si = STAGES.findIndex(s => s[0] === p.status), A = attOf(p.id), st = A ? attStats(A) : [];
   const nHeld = A ? A.sessions.filter((d, i) => sHeld(A, i)).length : 0;
   $("pv-body").innerHTML = projTabs(p, "") + `
     ${p.sample ? `<div class="pv-sec"><div class="empty"><b>This is an example project</b><span>It shows how a project page, its sessions and its attendance tracker look. It goes away when the first real project is approved.</span></div></div>` : ""}
     <div class="pv-sec"><h4><span>Stage</span></h4><div class="pipe">${STAGES.map(([, n], i) => `<div class="${i < si ? "done" : i === si ? "cur" : ""}">${n}</div>`).join("")}</div>
-      <div class="facts"><div class="fact"><div class="k">Project lead</div><div class="v">${l ? esc(l.name) : "—"}</div></div><div class="fact"><div class="k">Sessions</div><div class="v">${p.sessions || "—"}</div></div>
-        <div class="fact"><div class="k">When</div><div class="v">${esc(p.when || "—")}</div></div>
+      <div class="facts"><div class="fact"><div class="k">${l ? "Project lead" : "Idea by"}</div><div class="v">${l ? esc(l.name) : ideaBy(p).map(m => esc(m.name)).join(", ") || "IEEE ASOIU team"}</div></div><div class="fact"><div class="k">Sessions</div><div class="v">${p.sessions || "—"}${p.duration ? ` <small class="note">· ${esc(p.duration)}</small>` : ""}</div></div>
+        <div class="fact"><div class="k">When</div><div class="v">${esc(p.when || "—")}</div></div>${p.round ? `<div class="fact"><div class="k">Proposal round</div><div class="v">${p.round} Proposals</div><a class="lnk" data-go="#files/proposed/${p.round}">In Team Drive ›</a></div>` : ""}${p.budget ? `<div class="fact"><div class="k">Budget</div><div class="v">${esc(p.budget)}</div></div>` : ""}${p.cert ? `<div class="fact"><div class="k">Certificate</div><div class="v" style="font-weight:500">${esc(p.cert)}</div></div>` : ""}
         <div class="fact"><div class="k">Participants</div><div class="v">${A ? `${A.people.length} registered` : "Registration not open"}</div>${A ? `<a class="lnk" data-go="#projects/${p.id}/attendance">Open the attendance tracker ›</a>` : ""}</div></div>
       <p>${esc(p.blurb)}</p><div class="tags">${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>
-    <div class="pv-sec"><h4><span>Sessions</span><span class="legend2">${A ? "bars: share of participants who attended" : "topics, speakers and photos fill in as the project runs"}</span></h4>
+    ${p.agenda ? `<div class="pv-sec"><h4><span>Programme</span></h4><div class="gsteps">${p.agenda.map(([t, d], i) => `<div class="gstep"><span class="gi">${i + 1}</span><span><b>${esc(t)}</b>${d ? `<p>${esc(d)}</p>` : ""}</span></div>`).join("")}</div></div>` : ""}
+    ${p.risks?.length ? `<div class="pv-sec"><details class="mgroup"><summary><b>Risks and how we handle them</b><span class="tag">${p.risks.length}</span></summary><ul class="risks">${p.risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details></div>` : ""}
+    ${p.fit ? `<div class="pv-sec"><h4><span>Mentors who fit</span><a class="lnk" data-go="#projects/${p.id}/mentors">All matches ›</a></h4><div class="mlist">${fitsFor(p, 3).map(m => mentorRow(m)).join("")}</div></div>` : ""}
+    <div class="pv-sec" ${p.sessions || A ? "" : "hidden"}><h4><span>Sessions</span><span class="legend2">${A ? "bars: share of participants who attended" : "topics, speakers and photos fill in as the project runs"}</span></h4>
       <div class="sess">${Array.from({ length: p.sessions || 0 }, (_, i) => { const d = A?.sessions[i], on = d && sHeld(A, i), a = A ? st.filter(x => x.marks[i] === "A").length : 0;
         return `<div style="${on ? "border-style:solid" : ""}"><b>Session ${i + 1}</b><span>${d ? fmtDate(d) : "Date not set"}</span>${A ? `<span>${on ? `${a} of ${st.length} attended` : "not held yet"}</span><i class="sbar"><i style="width:${on ? Math.round(a / st.length * 100) : 0}%"></i></i>` : ""}</div>`; }).join("")}</div></div>
     <div class="pv-sec two"><div><h4><span>Attendance</span>${A ? `<a class="lnk" data-go="#projects/${p.id}/attendance">Tracker ›</a>` : ""}</h4>
         ${A ? `<div class="at-top"><div class="at-kpi hl"><div class="k">Certificate</div><div class="v">${st.filter(x => x.ok).length} <small>of ${st.length}</small></div><div class="d">${Math.round(A.rule * 100)}% rule</div></div><div class="at-kpi"><div class="k">Sessions held</div><div class="v">${nHeld} <small>of ${A.sessions.length}</small></div></div></div>`
           : `<div class="empty"><b>No sessions held yet</b><span>The tracker opens here after Session 1, in the same format as our other trackers.</span></div>`}</div>
-      <div><h4><span>Documents & links</span></h4><div class="gsteps">${DRIVE_FILES.filter(f => f.project === p.id).map(f => `<button class="gstep" data-go="#files/doc/${f.id}"><span class="gi">${ICON.drive}</span><span><b>${esc(f.name)}</b><p>Team Drive · Attendance Lists</p></span></button>`).join("")}
+      <div><h4><span>Documents & links</span></h4><div class="gsteps">${DRIVE_FILES.filter(f => f.project === p.id).map(f => `<button class="gstep" data-go="#files/doc/${f.id}"><span class="gi">${ICON.drive}</span><span><b>${esc(f.name)}</b><p>Team Drive · ${f.proposal ? "1st Proposals" : "Attendance Lists"}</p></span></button>`).join("")}
         ${(p.links || []).map(([t, u]) => `<a class="gstep" href="${esc(u)}" target="_blank" rel="noopener"><span class="gi">${ICON.drive}</span><span><b>${esc(t)}</b><p>${esc(u.replace(/^https?:\/\//, ""))}</p></span></a>`).join("")}
         ${DRIVE_FILES.some(f => f.project === p.id) || p.links ? "" : `<div class="empty"><span>The minute sheet goes here once it is in the team Drive.</span></div>`}</div></div></div>`;
 }
@@ -188,10 +194,40 @@ function attendancePage(p) {
     <div class="pv-sec"><h4><span>The live sheet</span><a class="lnk" href="https://docs.google.com/spreadsheets/d/${A.sheet}/edit" target="_blank" rel="noopener">Open in Google Sheets ↗</a></h4>${sheetFrame(A.sheet, "Attendance tracker")}</div>`;
 }
 
-function renderMentors() {
-  $("mv-body").innerHTML = `<div class="pv-sec"><div class="at-top">${[["Scouted", "scouted"], ["Contacted", "contacted"], ["Accepted", "accepted"], ["Declined", "declined"]].map(([l, k]) => `<div class="at-kpi"><div class="k">${l}</div><div class="v">${MENTORS.filter(m => m.status === k).length}</div></div>`).join("")}</div></div>
-    <div class="pv-sec"><h4><span>Network</span></h4>${MENTORS.length ? `<div class="roster">${MENTORS.map(mentorRow).join("")}</div>` : `<div class="empty"><b>The network is empty for now</b><span>Each teammate adds the engineers they know from LinkedIn; the pipeline (scouted → contacted → accepted) and the project they fit show here.</span></div>`}</div>`;
+/* ---------- Mentor Network: the speakers file, merged; grouped by who scouted them; fit scored against each project ---------- */
+const SCOUT = id => TEAM.find(m => m.id === id);
+const mText = m => (m.name + " " + m.field + " " + (m.topics || "") + " " + m.notes.map(n => n.t).join(" ")).toLowerCase();
+const fitScore = (m, p) => (p.fit || []).reduce((a, k) => a + (mText(m).includes(k) ? 1 : 0), 0);
+const fitsFor = (p, n = 8) => MENTORS.map(m => [m, fitScore(m, p)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1] || b[0].scouts.length - a[0].scouts.length).slice(0, n).map(([m]) => m);
+const projFits = m => PROJECTS.filter(p => p.fit && fitScore(m, p) > 0).sort((a, b) => fitScore(m, b) - fitScore(m, a));
+const MTAGS = [["Power systems", ["power system", "power engineer", "substation", "distribution", "transmission", "grid"]], ["Protection", ["relay", "protection", "commissioning", "high voltage"]], ["Renewables", ["renewable", "solar", "wind", "green", "pv"]], ["Design software", ["autocad", "etap", "e3d", "dialux", "revit", "eplan", "matlab"]], ["Oil & gas", ["oil", "gas", "socar", "bp "]], ["Academia", ["lecturer", "teacher", "phd", "professor", "dean", "trainer"]]];
+const mTags = m => MTAGS.filter(([, ks]) => ks.some(k => mText(m).includes(k))).map(([t]) => t);
+let mQ = "", mTag = "";
+function mentorRow(m, opts = {}) {
+  return `<details class="mtr" ${opts.open ? "open" : ""}><summary>${pav(m.name)}<span class="who"><b>${esc(m.name)}</b><small>${esc(m.field || "")}</small></span>
+    <span class="mscouts">${m.scouts.map(id => `<span class="pav" title="Added by ${esc(SCOUT(id)?.name || id)}">${esc(initials(SCOUT(id)?.name || id))}</span>`).join("")}</span></summary>
+    <div class="mtr-b">${m.notes.map(n => `<p><b>${esc((SCOUT(n.by)?.name || n.by).split(" ")[0])}:</b> ${esc(n.t)}</p>`).join("") || `<p class="note">No notes yet.</p>`}
+      ${m.topics ? `<p><b>Topics:</b> ${esc(m.topics)}</p>` : ""}
+      <div class="tags">${mTags(m).map(t => `<span class="tag">${t}</span>`).join("")}${projFits(m).slice(0, 3).map(p => `<button class="tag hl" data-go="#projects/${p.id}/mentors">Fits · ${esc(p.title)}</button>`).join("")}${m.url ? `<a class="tag" href="${esc(m.url)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div></div></details>`;
 }
+function renderMentors() {
+  const q = mQ.toLowerCase(), list = MENTORS.filter(m => (!q || mText(m).includes(q)) && (!mTag || mTags(m).includes(mTag)));
+  const many = list.filter(m => m.scouts.length > 1);
+  $("mv-body").innerHTML = `<div class="pv-sec"><div class="at-top">
+      <div class="at-kpi hl"><div class="k">Scouted</div><div class="v">${MENTORS.length}</div><div class="d">people, after merging duplicates</div></div>
+      <div class="at-kpi"><div class="k">Picked by 2+ teammates</div><div class="v">${MENTORS.filter(m => m.scouts.length > 1).length}</div></div>
+      ${TEAM.map(t => `<div class="at-kpi"><div class="k">${esc(t.name.split(" ")[0])}${t.name.startsWith("Nilufer") ? " " + t.name.split(" ")[1][0] + "." : ""}</div><div class="v">${MENTORS.filter(m => m.scouts.includes(t.id)).length}</div></div>`).join("")}</div>
+      <p class="note" style="margin-top:10px">From <a class="lnk" href="https://docs.google.com/spreadsheets/d/${MENTOR_SHEET}/edit" target="_blank" rel="noopener">E&amp;E Team's Detailed Speakers File ↗</a>, one tab per teammate. Contact status starts as "scouted" for everyone.</p></div>
+    <div class="pv-sec"><div class="att-tools"><input id="m-q" placeholder="Search a name, company, skill (ETAP, relay, solar…)" value="${esc(mQ)}" aria-label="Search mentors"><div class="seg"><button class="${mTag ? "" : "on"}" data-mtag="">All</button>${MTAGS.map(([t]) => `<button class="${mTag === t ? "on" : ""}" data-mtag="${t}">${t}</button>`).join("")}</div></div></div>
+    <div class="pv-sec"><h4><span>Best matches per project</span></h4><div class="gsteps">${PROJECTS.filter(p => p.fit && !p.sample).map(p => { const f = fitsFor(p, 4);
+      return `<button class="gstep" data-go="#projects/${p.id}/mentors"><span class="gi">${ICON.proj}</span><span><b>${esc(p.title)}</b><p>${f.length ? f.map(m => esc(m.name)).join(" · ") : "No match yet"}</p></span></button>`; }).join("")}</div></div>
+    ${many.length ? `<div class="pv-sec"><h4><span>Picked by several teammates · ${many.length}</span><span class="legend2">strongest candidates to contact first</span></h4><div class="mlist">${many.map(m => mentorRow(m)).join("")}</div></div>` : ""}
+    <div class="pv-sec"><h4><span>By teammate</span><span class="legend2">${list.length} shown</span></h4>
+      ${TEAM.map(t => { const l = list.filter(m => m.scouts.includes(t.id)); return l.length ? `<details class="mgroup" ${q || mTag ? "open" : ""}><summary>${avatar(t)}<b>${esc(t.name)}</b><span class="tag">${l.length}</span></summary><div class="mlist">${l.map(m => mentorRow(m)).join("")}</div></details>` : ""; }).join("")}</div>`;
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-mtag]"); if (t) { mTag = t.dataset.mtag; renderMentors(); } });
+document.addEventListener("input", e => { if (e.target.id === "m-q") { mQ = e.target.value; const p = e.target.selectionStart; renderMentors(); const q = $("m-q"); q.focus(); q.setSelectionRange(p, p); } });
+
 /* ---------- Team Drive: the same structure as the IMechE hub — folders, live folder view, sheets that open editable in the hub ---------- */
 const dFolder = key => DFOLDERS.find(f => f.key === key);
 const dFolderById = id => DFOLDERS.find(f => f.id === id);
@@ -203,14 +239,14 @@ let dSheetZoom = 1;
 const sheetFrame = (id, title) => `<div class="szbar" role="toolbar" aria-label="Sheet zoom"><button class="btn ghost sm" data-szoom="-1" aria-label="Zoom out">−</button><span class="szv" id="szv">${Math.round(dSheetZoom * 100)}%</span><button class="btn ghost sm" data-szoom="1" aria-label="Zoom in">+</button><button class="btn ghost sm" data-szoom="0">Fit</button><button class="btn ghost sm" data-sfull>⛶ Full screen</button></div>
   <div class="dpdf dsheet" id="dsheet" style="--sz:${dSheetZoom}"><iframe src="https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit?rm=minimal" title="${esc(title)}" allow="clipboard-write" loading="lazy"></iframe></div>
   <p class="note" style="margin-top:8px">The live Google Sheet. Signed in to Google with edit access, you can edit it right here; everyone else sees it read-only.</p>`;
-const fileIcon = f => f.ext === "sheet" ? "📊" : f.ext === "pdf" ? "📄" : "📎";
+const fileIcon = f => f.ext === "sheet" ? "📊" : f.ext === "pdf" ? "📄" : f.ext === "docx" ? "📝" : "📎";
 function renderDrive(sub, id) {
   if (sub === "doc") {
     const f = DRIVE_FILES.find(x => x.id === id); if (!f) return go("#files");
     const par = dFolderById(f.parent);
     $("dv-h").textContent = f.name;
-    $("dv-body").innerHTML = `<nav class="ptabs" aria-label="File"><button class="back" data-go="#files/${par.key}">‹ ${esc(par.title)}</button>${f.project ? `<button data-go="#projects/${f.project}/attendance">Project page ›</button>` : ""}</nav>
-      <div class="pv-sec">${f.ext === "sheet" ? sheetFrame(f.id, f.name) : `<div class="dpdf"><iframe src="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/preview" title="${esc(f.name)}"></iframe></div>`}</div>`;
+    $("dv-body").innerHTML = `<nav class="ptabs" aria-label="File"><button class="back" data-go="#files/${par.key}">‹ ${esc(par.title)}</button>${f.project ? `<button data-go="#projects/${f.project}${f.proposal ? "" : "/attendance"}">Project page ›</button>` : ""}</nav>
+      <div class="pv-sec">${f.ext === "sheet" ? sheetFrame(f.id, f.name) : `<div class="dpdf"><iframe src="/d/${encodeURIComponent(f.id)}.pdf" title="${esc(f.name)}"></iframe></div><p class="note" style="margin-top:8px">${f.ext === "pdf" ? "The PDF stored in Google Drive." : "PDF copy of the Word file."} <a class="lnk" href="https://drive.google.com/file/d/${f.id}/view" target="_blank" rel="noopener">Open in Drive ↗</a></p>`}</div>`;
     return;
   }
   const key = sub ? [sub, id].filter(Boolean).join("/") : "", F = dFolder(key) || dFolder("");
