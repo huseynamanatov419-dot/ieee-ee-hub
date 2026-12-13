@@ -1,0 +1,11 @@
+name: Attendance timer
+# Every 15 minutes: closes a session's attendance one hour after the last door check-in,
+# and writes it into the Google Sheet one hour after that (api/finalize.js).
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS https://ieee-asoiu.vercel.app/api/finalize

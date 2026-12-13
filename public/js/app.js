@@ -172,6 +172,33 @@ function renderProjects(id, tab = "") {
         ${(p.links || []).map(([t, u]) => `<a class="gstep" href="${esc(u)}" target="_blank" rel="noopener"><span class="gi">${ICON.drive}</span><span><b>${esc(t)}</b><p>${esc(u.replace(/^https?:\/\//, ""))}</p></span></a>`).join("")}
         ${DRIVE_FILES.some(f => f.project === p.id) || p.links ? "" : `<div class="empty"><span>The minute sheet goes here once it is in the team Drive.</span></div>`}</div></div></div>`;
 }
+/* one-time link between the hub and Google Sheets: a small Apps Script web app that ticks the boxes */
+let GAS = { saved: false, err: "" };
+const gasSecret = () => { let k = ""; try { k = localStorage.getItem("ee-gas-secret"); if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("ee-gas-secret", k); } } catch (e) {} return k; };
+const gasCode = () => `// Energy Electronics Hub → attendance trackers. Deploy as a web app (Execute as: Me, Who has access: Anyone).
+const SECRET = "${gasSecret()}";
+function doPost(e) {
+  const b = JSON.parse(e.postData.contents);
+  if (b.secret !== SECRET) return out({ ok: false, error: "secret" });
+  const sh = SpreadsheetApp.openById(b.sheet).getSheets()[0];
+  const col = 5 + 3 * b.session;                       // Session 1 = columns E (attended), F (absent), G (excused)
+  b.marks.forEach(m => sh.getRange(11 + 2 * (m.n - 1), col, 1, 3).setValues([[m.mark === "A", m.mark === "X", m.mark === "E"]]));
+  return out({ ok: true, rows: b.marks.length });
+}
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
+function gasPanel() {
+  return `<div class="pv-sec"><details class="mgroup" ${GAS.saved ? "" : "open"}><summary><b>Google Sheet auto-update · one-time setup</b><span class="tag">${GAS.saved ? "connected ✓" : "only you see this"}</span></summary>
+    <ol class="tk-steps" style="margin-top:10px"><li>Open <a class="lnk" href="https://script.google.com/create" target="_blank" rel="noopener">script.google.com/create ↗</a> (signed in to Google as huseynamanatov419), delete what is there and paste the code below.</li>
+      <li>Press <b>Deploy → New deployment</b>, choose <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, press <b>Deploy</b> and <b>Authorize access</b> (Google asks once).</li>
+      <li>Copy the <b>Web app URL</b> (ends in <code>/exec</code>) and paste it here.</li></ol>
+    <div class="gas-code"><button class="btn ghost sm" data-gascopy>Copy code</button><pre>${esc(gasCode())}</pre></div>
+    <form class="tk-add" data-gas style="max-width:620px;margin-top:10px"><input name="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" required><div><button class="btn sm" type="submit">Save</button></div></form>
+    ${GAS.err ? `<p class="note" style="color:#c2410c">${esc(GAS.err)}</p>` : GAS.saved ? `<p class="note">Saved. From now on, one hour after the hub closes a session, the boxes in the sheet tick themselves.</p>` : ""}</details></div>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-gascopy]")) { navigator.clipboard?.writeText(gasCode()).then(() => { e.target.closest("[data-gascopy]").textContent = "Copied ✓"; }); } });
+document.addEventListener("submit", async e => { if (e.target.dataset.gas === undefined) return; e.preventDefault(); GAS.err = "";
+  try { const r = await fetch("/api/checkin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: myCode(), action: "gas", url: new FormData(e.target).get("url").trim(), secret: gasSecret(), p: "x", s: 0, n: 1 }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); GAS.saved = true; } catch (x) { GAS.err = String(x.message || x); } route(); });
 /* the attendance page: numbers first, then the people, then the live Google Sheet itself */
 let attQ = "", attF = "all";
 function attendancePage(p) {
@@ -186,11 +213,14 @@ function attendancePage(p) {
       <div class="at-kpi"><div class="k">Participants</div><div class="v">${st.length}</div></div>
       <div class="at-kpi"><div class="k">Sessions</div><div class="v">${A.sessions.length}</div><div class="d">${nH} held</div></div>
       <div class="at-kpi"><div class="k">Average attendance</div><div class="v">${Math.round(st.reduce((a, x) => a + x.pct, 0) / st.length * 100)}%</div></div></div></div>
+    ${ciOpen(p.id).map(o => `<div class="pv-sec"><div class="empty" style="border-style:solid"><b>Session ${o.s + 1} · ${o.n} checked in at the door</b><span>The tracker below takes them in at ${new Date(o.closes).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} (one hour after the last arrival); the Google Sheet follows an hour after that.</span></div></div>`).join("")}
+    ${Object.entries((CI.data[p.id] || {}).final || {}).map(([s, f]) => `<div class="pv-sec" style="padding-top:0;padding-bottom:0"><p class="note">Session ${+s + 1}: closed ${new Date(f.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${f.synced ? "✓ written to the Google Sheet" : "Google Sheet update pending"}</p></div>`).join("")}
     <div class="pv-sec"><div class="ci-cta"><div><b>Door check-in</b><p class="note">On the day, open this on the laptop at the door: people type their name and this tracker fills itself.</p></div><button class="btn" data-go="#checkin/${p.id}">Open check-in screen</button></div></div>
     <div class="pv-sec"><h4><span>Participants</span><span class="legend2"><span><i class="c-att"></i>Attended</span><span><i class="c-abs"></i>Absent</span><span><i class="c-exc"></i>Excused (not counted)</span></span></h4>
       <div class="att-tools"><input id="att-q" placeholder="Search a name" value="${esc(attQ)}" aria-label="Search participants"><div class="seg">${[["all", "All"], ["ok", "Certificate"], ["no", "No certificate"]].map(([k, l]) => `<button class="${attF === k ? "on" : ""}" data-attf="${k}">${l}</button>`).join("")}</div></div>
       <div class="att-table" role="table" style="--ns:${A.sessions.length}"><div class="att-r h" role="row"><span>№</span><span>Full name</span>${A.sessions.map((d, i) => `<span title="${fmtDate(d)}">S${i + 1}</span>`).join("")}<span>Count</span><span>Progress</span><span>Certificate</span></div>
       ${rows.map(x => `<div class="att-r" role="row"><span>${x.n}</span><span class="nm">${esc(x.name)}</span>${x.marks.map(m => `<span><i class="mk ${MK[m][0]}" title="${MK[m][1]}">${m || "–"}</i></span>`).join("")}<span>${x.att}/${x.counted}</span><span><i class="sbar ${x.ok ? "ok" : ""}"><i style="width:${Math.round(x.pct * 100)}%"></i></i><small>${Math.round(x.pct * 100)}%</small></span><span><span class="pill ${x.ok ? "ok" : "no"}">${x.ok ? "Awarded" : "Not awarded"}</span></span></div>`).join("")}</div></div>
+    ${ME === OWNER_NAME && myCode() ? gasPanel() : ""}
     <div class="pv-sec"><h4><span>The live sheet</span><a class="lnk" href="https://docs.google.com/spreadsheets/d/${A.sheet}/edit" target="_blank" rel="noopener">Open in Google Sheets ↗</a></h4>${sheetFrame(A.sheet, "Attendance tracker")}</div>`;
 }
 
@@ -401,10 +431,16 @@ function renderGuide() {
 /* ---------- door check-in: participants type their name at the door; the attendance tracker fills itself ---------- */
 const CI = { data: {}, p: null, s: null, q: "", flash: null };
 async function ciLoad(p) { try { CI.data[p] = await (await fetch("/api/checkin?p=" + encodeURIComponent(p), { cache: "no-store" })).json(); } catch (e) { CI.data[p] = CI.data[p] || {}; } }
-/* marks with check-ins laid over the snapshot: a check-in counts as "attended" */
+/* the hub's tracker takes a door session only once it is closed (one hour after the last arrival):
+   checked in → attended; on the list but not checked in → absent; an excused mark stays excused */
 function marksWithCheckins(p, A) {
-  const ci = CI.data[p] || {};
-  return { ...A, people: A.people.map(x => ({ ...x, marks: x.marks.map((m, i) => (!m || m === "X") && ci[i]?.[x.n] ? "A" : m) })) };
+  const fin = (CI.data[p] || {}).final || {};
+  return { ...A, people: A.people.map(x => ({ ...x, marks: x.marks.map((m, i) => fin[i] ? (fin[i].present.includes(x.n) ? "A" : m === "E" ? "E" : "X") : m) })) };
+}
+/* a door session that is still open: how many are in and when it closes */
+function ciOpen(p) {
+  const d = CI.data[p] || {}, fin = d.final || {};
+  return Object.entries(d).filter(([k]) => k !== "final" && !fin[k]).map(([s, h]) => { const t = Object.values(h).map(Number); return { s: +s, n: t.length, closes: Math.max(...t) + 3600e3 }; });
 }
 const ciToday = A => { const t = new Date().toISOString().slice(0, 10); const i = A.sessions.indexOf(t); if (i >= 0) return i; const j = A.sessions.findIndex(d => d >= t); return j >= 0 ? j : A.sessions.length - 1; };
 function renderCheckin(p) {
@@ -423,7 +459,7 @@ function renderCheckin(p) {
     <div class="ci-hits">${hits.map(x => `<button data-cin="${x.n}">${pav(x.name)}<span>${esc(x.name)}</span><small>#${x.n}</small></button>`).join("") || (q.length >= 2 ? `<p class="note">No one by that name is on the list. Ask the organisers at the desk.</p>` : `<p class="note">Your name is on the list of selected participants.</p>`)}</div>`}
     <details class="ci-list" ${myCode() ? "" : "hidden"}><summary>Organiser view · ${here.length} checked in</summary>
       <div class="gsteps">${here.sort((a, b) => ci[b.n] - ci[a.n]).map(x => `<div class="gstep"><span class="gi">✓</span><span><b>${esc(x.name)} <small class="note">#${x.n}</small></b><p>${new Date(+ci[x.n]).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} <button class="lnk" data-ciundo="${x.n}">undo</button></p></span></div>`).join("") || `<p class="note">Nobody yet.</p>`}</div>
-      <p class="note">Each check-in marks the person as attended for this session in the hub's tracker right away. The Google Sheet in Drive is updated after the event.</p></details></div>`;
+      <p class="note">One hour after the last arrival the hub's tracker takes everyone in (no-shows become absent); one hour after that the Google Sheet in Drive updates itself.</p></details></div>`;
   if (!CI.flash) { const i = $("ci-q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
 async function ciMark(n, undo) {

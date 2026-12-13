@@ -169,3 +169,5 @@
 .mgroup > summary .av { width: 32px; height: 32px; font-size: 11px; } .mgroup > .mlist { margin: 8px 0 6px; }
 .risks { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--fg); }
 .gstep .gi { font: 700 15px var(--f-display); }
+.gas-code { position: relative; margin-top: 8px; } .gas-code .btn { position: absolute; top: 8px; right: 8px; }
+.gas-code pre { margin: 0; padding: 14px; border-radius: 12px; background: #0f1720; color: #d7e3ee; font: 500 11.5px/1.55 var(--f-mono); overflow-x: auto; }
