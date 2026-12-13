@@ -12,7 +12,7 @@ export default async function handler(req, res) {
       const out = {};
       const fin = {};
       for (let s = 0; s < 12; s++) { const h = await redis.hgetall(`ee:ci:${p}:${s}`); if (h && Object.keys(h).length) out[s] = h; const f = await redis.get(`ee:final:${p}:${s}`); if (f) fin[s] = f; }
-      return res.status(200).json({ ...out, final: fin });
+      return res.status(200).json({ ...out, final: fin, gas: !!(await redis.get("ee:gas")) });
     }
     if (req.method !== "POST") return res.status(405).end();
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});

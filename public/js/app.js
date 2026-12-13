@@ -187,6 +187,7 @@ function doPost(e) {
 }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
 function gasPanel() {
+  if (Object.values(CI.data).some(d => d && d.gas)) GAS.saved = true;
   return `<div class="pv-sec"><details class="mgroup" ${GAS.saved ? "" : "open"}><summary><b>Google Sheet auto-update · one-time setup</b><span class="tag">${GAS.saved ? "connected ✓" : "only you see this"}</span></summary>
     <ol class="tk-steps" style="margin-top:10px"><li>Open <a class="lnk" href="https://script.google.com/create" target="_blank" rel="noopener">script.google.com/create ↗</a> (signed in to Google as huseynamanatov419), delete what is there and paste the code below.</li>
       <li>Press <b>Deploy → New deployment</b>, choose <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, press <b>Deploy</b> and <b>Authorize access</b> (Google asks once).</li>
@@ -440,7 +441,7 @@ function marksWithCheckins(p, A) {
 /* a door session that is still open: how many are in and when it closes */
 function ciOpen(p) {
   const d = CI.data[p] || {}, fin = d.final || {};
-  return Object.entries(d).filter(([k]) => k !== "final" && !fin[k]).map(([s, h]) => { const t = Object.values(h).map(Number); return { s: +s, n: t.length, closes: Math.max(...t) + 3600e3 }; });
+  return Object.entries(d).filter(([k]) => /^\d+$/.test(k) && !fin[k]).map(([s, h]) => { const t = Object.values(h).map(Number); return { s: +s, n: t.length, closes: Math.max(...t) + 3600e3 }; });
 }
 const ciToday = A => { const t = new Date().toISOString().slice(0, 10); const i = A.sessions.indexOf(t); if (i >= 0) return i; const j = A.sessions.findIndex(d => d >= t); return j >= 0 ? j : A.sessions.length - 1; };
 function renderCheckin(p) {
