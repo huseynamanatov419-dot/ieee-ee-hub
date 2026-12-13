@@ -85,3 +85,7 @@
 .npop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 80; width: min(340px, calc(100vw - 32px)); padding: 12px; border-radius: 16px; background: var(--solid); border: 1px solid var(--line-2); box-shadow: 0 24px 60px -18px var(--shadow); }
 .npop h4 { margin: 0 0 8px; font: 500 11px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .nrow { text-align: left; width: 100%; }
+
+/* official chapter / branch logo in the header, on its own white card so it reads in light and dark */
+.brand-logo { display: block; height: 64px; width: auto; padding: 4px 8px; border-radius: 12px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 24px -16px var(--shadow); }
+@media (max-width: 720px) { .brand-logo { height: 52px; } }
