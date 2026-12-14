@@ -511,7 +511,7 @@ function renderCal() {
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   $("cv-body").innerHTML = `<div class="pv-sec"><div class="cal2-nav"><button class="x" data-cal="-1" aria-label="Previous month">‹</button><h3>${calMonth.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3><button class="x" data-cal="1" aria-label="Next month">›</button></div>
     <div class="cal2">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(w => `<div class="wd">${w}</div>`).join("")}
-    ${cells.slice(0, Math.ceil((first + days) / 7) * 7).map(d => `<div class="d ${d.getMonth() !== mo ? "out" : ""} ${d.toDateString() === today ? "today" : ""}">${d.getDate()}${EVENTS.filter(e => e.date === iso(d)).map(e => `<span class="ev" title="${esc(e.title)}">${esc(e.title)}</span>`).join("")}</div>`).join("")}</div></div>
+    ${cells.slice(0, Math.ceil((first + days) / 7) * 7).map(d => `<div class="d ${d.getMonth() !== mo ? "out" : ""} ${d.toDateString() === today ? "today" : ""}">${d.getDate()}${EVENTS.filter(e => e.date === iso(d)).map(e => `<span class="ev ev-${e.kind || "event"}" title="${esc(e.title)}${e.time ? " · " + esc(e.time) : ""}">${esc(e.title)}</span>`).join("")}</div>`).join("")}</div></div>
     <div class="pv-sec"><h4><span>Coming up</span></h4>${nextEvents(8)}</div>
     <div class="pv-sec"><h4><span>Google Calendar</span><span class="legend2">the team's shared calendar, live</span></h4>${typeof embBlock === "function" ? embBlock("calendar", "", { openN: 1 }) : ""}</div>`;
 }

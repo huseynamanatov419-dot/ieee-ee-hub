@@ -79,7 +79,23 @@ const PROJECTS = [
 ];
 
 /* ---------- CALENDAR — { date: "YYYY-MM-DD", time, kind: "session"|"meeting"|"deadline"|"event", title, note, proj } ---------- */
-const EVENTS = [];
+const EVENTS = [
+  { date: "2026-09-13", time: "20:00", kind: "meeting", title: "SB first online meeting", note: "Google Meet" },
+  { date: "2026-09-18", time: "23:59", kind: "deadline", title: "Project descriptions due", note: "Sent to the IEEE ASOIU mailbox" },
+  { date: "2026-09-20", time: "14:30", kind: "meeting", title: "SB first in-person meeting", note: "UFAZ, Room 202" },
+  { date: "2026-10-10", time: "13:30–14:30", kind: "meeting", title: "E&E team meeting: Project Launch Prep review", note: "With Ayan" },
+  { date: "2026-10-15", time: "evening", kind: "meeting", title: "E&E team Google Meet: 6-month presentation", note: "Task split" },
+  { date: "2026-10-19", time: "20:00", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Deadline close" },
+  { date: "2026-10-21", time: "20:40", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Final run-through" },
+  { date: "2026-10-25", time: "11:00–14:30", kind: "meeting", title: "SB meeting: team challenges and presentations", note: "UFAZ, Room 202" },
+  { date: "2026-11-06", kind: "event", title: "Coca-Cola field trip", note: "Limited seats" },
+  { date: "2026-11-17", time: "23:59", kind: "deadline", title: "IEEE account confirmation due", note: "Full university name" },
+  { date: "2026-11-18", time: "13:05", kind: "meeting", title: "THIK applications in person", note: "Meet at the big fountain" },
+  { date: "2026-11-22", time: "23:59", kind: "deadline", title: "IEEE accounts form due" },
+  { date: "2026-11-23", time: "16:00", kind: "deadline", title: "Funds confirmation signature", note: "Room 453" },
+  { date: "2026-11-30", kind: "deadline", title: "PELS free student membership ends", note: "Promo code from Ayan" },
+  { date: "2026-12-13", time: "14:30–15:30", kind: "meeting", title: "E&E team meeting with IEEE ASOIU", note: "UFAZ, Room 301. Team lead confirmed" },
+];
 
 /* ---------- MENTORS — { name, field, url, status: "scouted"|"contacted"|"accepted"|"declined", tags } ---------- */
 /* From "E&E Team's Detailed Speakers File" (one tab per teammate), merged by name: scouts = who added them. */

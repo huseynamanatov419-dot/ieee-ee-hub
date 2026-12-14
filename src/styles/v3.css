@@ -391,3 +391,5 @@ body.tk-modal-open { overflow: hidden; }
 .tk-bar.pv-sec { margin: 0 0 12px; }
 .tk-bar .seg { background: color-mix(in srgb, #0c66e4 12%, var(--panel-2)); border-color: color-mix(in srgb, #0c66e4 45%, var(--line)); }
 .tk-bar .seg button.on { background: #0c66e4; color: #fff; }
+.cal2 .ev-deadline{background:#fee2e2;color:#b91c1c}.cal2 .ev-event{background:#dcfce7;color:#15803d}.cal2 .ev-meeting{background:#dbeafe;color:#1d4ed8}
+[data-theme=dark] .cal2 .ev-deadline{background:#4c1d1d;color:#fca5a5}[data-theme=dark] .cal2 .ev-event{background:#14391f;color:#86efac}[data-theme=dark] .cal2 .ev-meeting{background:#1e2f55;color:#93c5fd}
