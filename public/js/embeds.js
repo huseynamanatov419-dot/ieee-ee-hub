@@ -34,8 +34,8 @@ async function embLoad() { const first = !EMB.loaded; try { const r = await fetc
   /* the first time, redraw the open page so pages drawn before this file loaded get their blocks */
   if (first && location.hash && typeof route === "function") route(); else embRefresh(); }
 async function embDo(payload) {
-  if (!myCode()) { EMB.err = "Unlock editing with your personal code first (Tasks page or the bell)."; embRefresh(); return false; }
-  try { const r = await fetch("/api/embeds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
+  if (!canEdit()) { EMB.err = "Pick your name first (top right), then you can pin links."; embRefresh(); return false; }
+  try { const r = await fetch("/api/embeds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...authBody() }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); EMB.list = j; EMB.err = ""; embRefresh(); return true; }
   catch (e) { EMB.err = String(e.message || e); embRefresh(); return false; }
 }

@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 export const whoIs = code => WRITERS[createHash("sha256").update(String(code || "")).digest("hex")] || null;
 /* a Trello member belongs to the hub person whose name shares the most words with it (Hüseyn ~ Huseyn too) */
 const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/ə/g, "e").toLowerCase().split(/\s+/).filter(Boolean);
+/* Trello and pinned links are open to anyone who picked a team member's name (Vercel env EE_REQUIRE_CODE=1 turns this off); everything else needs the personal code */
+export const whoIsOpen = (code, name) => whoIs(code) || (!process.env.EE_REQUIRE_CODE && TEAM.includes(name) ? name : null);
 export const hubNameOf = fullName => {
   const w = fold(fullName); let best = null, top = 0;
   for (const n of TEAM) { const sc = fold(n).filter(x => w.includes(x)).length + (w.includes(fold(n)[0]) ? 0.5 : 0); if (sc > top) { top = sc; best = n; } }

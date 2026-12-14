@@ -4,7 +4,7 @@
 // GET  /api/trello          -> the board: lists, open cards, members, labels (anyone can read)
 // POST /api/trello {code,…} -> change the board; only someone with a personal link (?me=CODE) can write
 import { redis } from "./_store.js";
-import { whoIs, OWNER } from "./_team.js";
+import { whoIs, whoIsOpen, OWNER } from "./_team.js";
 
 const API = "https://api.trello.com/1";
 async function cfg() {
@@ -35,10 +35,10 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     const body = req.method === "POST" ? (typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {})) : {};
-    const who = req.method === "POST" ? whoIs(body.code) : null;
+    const who = req.method === "POST" ? whoIsOpen(body.code, body.who) : null;
     /* one-time connection, owner only */
     if (["connect", "pick", "connect-list"].includes(body.action)) {
-      if (who !== OWNER) return res.status(403).json({ error: "Only the team lead can connect Trello." });
+      if (whoIs(body.code) !== OWNER) return res.status(403).json({ error: "Only the team lead can connect Trello." });
       if (body.action === "connect") {
         const e = { key: String(body.key || "").trim(), token: String(body.token || "").trim() };
         const me = await t(e, "GET", "/members/me", { fields: "fullName" });

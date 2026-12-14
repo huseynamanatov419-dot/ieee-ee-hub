@@ -289,6 +289,8 @@ function renderDrive(sub, id) {
    checklists and comments, and add, rename or archive lists. Editing needs the person's code once on a device:
    type it in the bar at the top (or open the personal link) and this browser remembers it. */
 const TK = { data: null, err: "", busy: false, open: null, adding: null, mine: false, q: "", lbl: "", det: {}, lmenu: null, ledit: null, newList: false, unlockErr: "" };
+const canEdit = () => !!myCode() || !!ME;
+const authBody = () => ({ code: myCode(), who: ME || "" });
 const myCode = () => { try { return localStorage.getItem("ee-code") || ""; } catch (e) { return ""; } };
 const LBL = { green: "#4bce97", yellow: "#e2b203", orange: "#faa53d", red: "#f87462", purple: "#9f8fef", blue: "#579dff", sky: "#6cc3e0", lime: "#94c748", pink: "#e774bb", black: "#8590a2" };
 const tkEditing = () => document.activeElement?.closest?.(".tk-modal, .tk-add, .tk-lform, .tk-unlock");
@@ -303,10 +305,10 @@ async function tkCardLoad(id) {
   if (TK.open === id && !tkEditing()) renderTasks(id);
 }
 async function tkDo(payload, opt = {}) {
-  if (!myCode()) { TK.err = "Unlock editing first: type your personal code in the bar above."; renderTasks(TK.open); return; }
+  if (!canEdit()) { TK.err = "Unlock editing first: type your personal code in the bar above."; renderTasks(TK.open); return; }
   TK.busy = true; if (!opt.quiet) renderTasks(TK.open);
   try {
-    const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
+    const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...authBody() }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); TK.data = j; TK.err = "";
   } catch (e) { TK.err = String(e.message || e); }
   TK.busy = false; if (opt.card) await tkCardLoad(opt.card); if (!tkEditing() || opt.force) renderTasks(TK.open); renderTaskHome();
@@ -320,8 +322,8 @@ const tkDue = c => { if (!c.due) return ""; const d = new Date(c.due), late = tk
 const tkShown = c => (!TK.mine || tkIsMine(c)) && (!TK.lbl || (c.idLabels || []).includes(TK.lbl)) && (!TK.q || (c.name + " " + (c.desc || "")).toLowerCase().includes(TK.q.toLowerCase()));
 function tkCard(c) {
   const labels = tkLabels(c), b = c.badges || {};
-  return `<div class="tk-card ${c.dueComplete ? "is-done" : ""} ${tkLate(c) ? "late" : ""}" style="${labels[0] ? `--tkc:${LBL[labels[0].color] || "#8590a2"}` : ""}" draggable="${myCode() ? "true" : "false"}" data-card="${c.id}" data-open="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
-    ${myCode() ? `<button class="tk-done ${c.dueComplete ? "on" : ""}" data-tkdone="${c.id}" title="${c.dueComplete ? "Mark not done" : "Mark done"}" aria-label="Done">✓</button>` : ""}
+  return `<div class="tk-card ${c.dueComplete ? "is-done" : ""} ${tkLate(c) ? "late" : ""}" style="${labels[0] ? `--tkc:${LBL[labels[0].color] || "#8590a2"}` : ""}" draggable="${canEdit() ? "true" : "false"}" data-card="${c.id}" data-open="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
+    ${canEdit() ? `<button class="tk-done ${c.dueComplete ? "on" : ""}" data-tkdone="${c.id}" title="${c.dueComplete ? "Mark not done" : "Mark done"}" aria-label="Done">✓</button>` : ""}
     ${labels.length ? `<span class="tk-lbls">${labels.map(l => `<i style="background:${LBL[l.color] || "#8590a2"}">${esc(l.name)}</i>`).join("")}</span>` : ""}
     <b>${esc(c.name)}</b>
     <span class="tk-meta">${tkDue(c)}${c.desc ? `<span title="Has a description">≡</span>` : ""}${b.checkItems ? `<span class="${b.checkItemsChecked === b.checkItems ? "ok" : ""}">☑ ${b.checkItemsChecked}/${b.checkItems}</span>` : ""}${b.comments ? `<span>💬 ${b.comments}</span>` : ""}${b.attachments ? `<span>📎 ${b.attachments}</span>` : ""}<span class="tk-avs">${tkMembers(c).map(m => pav(m.fullName)).join("")}</span></span></div>`;
@@ -349,7 +351,7 @@ function tkConnectHtml(D) {
 }
 async function tkConnect(payload) {
   TKC.err = "";
-  try { const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
+  try { const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...authBody() }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
     if (j.boards) TKC.boards = j.boards; if (j.configured) { TK.data = j; TKC = { boards: null, err: "" }; renderTaskHome(); } }
   catch (e) { TKC.err = String(e.message || e); }
@@ -369,7 +371,7 @@ async function tkUnlock(code) {
   TK.unlockErr = ""; setMe(n); renderTop(); renderTasks(TK.open);
 }
 function tkModal(c) {
-  const D = TK.data, d = TK.det[c.id], ed = !!myCode(), list = D.lists.find(l => l.id === c.idList);
+  const D = TK.data, d = TK.det[c.id], ed = canEdit(), list = D.lists.find(l => l.id === c.idList);
   const cl = d?.checklists || [], all = cl.reduce((a, x) => a + x.checkItems.length, 0), done = cl.reduce((a, x) => a + x.checkItems.filter(i => i.state === "complete").length, 0);
   return `<div class="tk-modal" data-tkclose><div class="tk-mcard" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
     <div class="tk-mhead" style="${tkLabels(c)[0] ? `--tkc:${LBL[tkLabels(c)[0].color]}` : ""}">
@@ -401,7 +403,7 @@ function renderTasks(cardId) {
   const D = TK.data, body = $("tk-body"); if (!body) return;
   if (!D) { body.innerHTML = `<div class="pv-sec"><div class="empty"><span>Loading the Trello board…</span></div></div>`; return; }
   if (!D.configured) { body.innerHTML = tkConnectHtml(D); return; }
-  const lists = D.lists, ed = !!myCode(), c = D.cards.find(x => x.id === cardId);
+  const lists = D.lists, ed = canEdit(), c = D.cards.find(x => x.id === cardId);
   if (c && !TK.det[c.id]) tkCardLoad(c.id);
   const usedL = D.labels.filter(l => D.cards.some(x => (x.idLabels || []).includes(l.id)));
   body.innerHTML = `${ed ? "" : `<div class="pv-sec">${tkUnlockHtml()}</div>`}
@@ -480,7 +482,7 @@ document.addEventListener("submit", e => {
 });
 /* drag a card: reorder inside a list or move it to another, with a gap showing where it lands */
 const tkPh = document.createElement("div"); tkPh.className = "tk-ph";
-document.addEventListener("dragstart", e => { const c = e.target.closest?.("[data-card]"); if (!c || !myCode()) return; TK.drag = c.dataset.card; e.dataTransfer.setData("text/card", c.dataset.card); e.dataTransfer.effectAllowed = "move"; requestAnimationFrame(() => c.classList.add("dragging")); });
+document.addEventListener("dragstart", e => { const c = e.target.closest?.("[data-card]"); if (!c || !canEdit()) return; TK.drag = c.dataset.card; e.dataTransfer.setData("text/card", c.dataset.card); e.dataTransfer.effectAllowed = "move"; requestAnimationFrame(() => c.classList.add("dragging")); });
 document.addEventListener("dragend", () => { TK.drag = null; tkPh.remove(); document.querySelectorAll(".dragging, .tk-col.over").forEach(x => x.classList.remove("dragging", "over")); });
 document.addEventListener("dragover", e => {
   if (!TK.drag) return; const zone = e.target.closest?.(".tk-col")?.querySelector(".tk-cards"); if (!zone) return; e.preventDefault();

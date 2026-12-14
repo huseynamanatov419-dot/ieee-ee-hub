@@ -3,7 +3,7 @@
 // GET  /api/embeds                                    -> [ {id, url, title, sec, proj, by, at} ]
 // POST /api/embeds {code, action:"add", url, title, sec, proj}  |  {code, action:"del", id}
 import { redis } from "./_store.js";
-import { whoIs, OWNER } from "./_team.js";
+import { whoIs, whoIsOpen, OWNER } from "./_team.js";
 
 const HOSTS = /^https:\/\/(docs\.google\.com|drive\.google\.com|lookerstudio\.google\.com|datastudio\.google\.com|calendar\.google\.com|(www\.)?canva\.com|(www\.)?linkedin\.com|(www\.)?instagram\.com|(www\.)?google\.com\/maps|maps\.app\.goo\.gl|forms\.gle)\//;
 const SECS = ["pr", "hr", "ops", "calendar", "projects"];
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") return res.status(200).json(await read());
     if (req.method !== "POST") return res.status(405).end();
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const who = whoIs(b.code);
+    const who = whoIsOpen(b.code, b.who);
     if (!who) return res.status(403).json({ error: "Open the hub once with your personal link to add or remove embeds." });
     let l = await read();
     if (b.action === "add") {
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
       l = l.slice(0, 300);
     } else if (b.action === "del") {
       const x = l.find(i => i.id === b.id); if (!x) return res.status(404).json({ error: "not found" });
-      if (x.by !== who && who !== OWNER) return res.status(403).json({ error: "Only the person who added it, or the team lead, can remove it." });
+      if (x.by !== who && whoIs(b.code) !== OWNER) return res.status(403).json({ error: "Only the person who added it, or the team lead, can remove it." });
       l = l.filter(i => i.id !== b.id);
     } else return res.status(400).json({ error: "unknown action" });
     await redis.set("ee:embeds", l);
