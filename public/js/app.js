@@ -338,6 +338,7 @@ function renderTaskHome() {
 /* one-time connection, done by the team lead inside the hub: no settings anywhere else */
 let TKC = { boards: null, err: "" };
 function tkConnectHtml(D) {
+  if (ME === OWNER_NAME && !myCode()) return `<div class="pv-sec"><div class="empty"><b>Open your personal link once on this browser</b><span>This browser knows your name but not your personal link, so it cannot connect Trello yet. Open the link with <code>?me=…</code> from your saved list, and the connect form appears here.</span></div></div>`;
   if (ME !== OWNER_NAME || !myCode()) return `<div class="pv-sec"><div class="empty"><b>Trello is not connected yet</b><span>${esc(OWNER_NAME.split(" ")[0])} connects the team board once from this page. After that everyone sees the board here; nobody else has to set anything up.</span></div></div>`;
   if (TKC.boards || D.step === "board") return `<div class="pv-sec"><h4><span>Step 3 of 3 · Pick the team board</span></h4>${TKC.boards ? `<div class="ee-grid">${TKC.boards.map(b => `<button class="pj" data-tkpick="${b.id}"><h3>${esc(b.name)}</h3><p>${esc(b.url.replace("https://", ""))}</p></button>`).join("")}</div>` : `<button class="btn" data-tkboards>Show my Trello boards</button>`}${TKC.err ? `<p class="note" style="color:#c2410c">${esc(TKC.err)}</p>` : ""}</div>`;
   return `<div class="pv-sec"><h4><span>Connect the team's Trello board · once, about 2 minutes</span></h4>
