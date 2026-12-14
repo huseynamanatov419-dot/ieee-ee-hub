@@ -520,7 +520,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && AM.open) { AM.open = false; amRender(); } });
 
 /* ---------- New mentors: a waiting room; people stay here until the team lead moves them to the main list ---------- */
-const isLead = () => typeof ME !== "undefined" && ME === "Hüseyn Amanatov";
+function isLead() { return typeof ME !== "undefined" && ME === "Hüseyn Amanatov"; }
 function newCard(m) {
   const by = m.scouts.map(id => TEAM.find(t => t.id === id)?.name || id).join(", "), note = m.notes[0]?.t || "";
   return `<div class="nm-c"><div class="nm-h"><span class="av" style="--c:var(--accent)">${esc(initials(m.name))}</span><span><b>${esc(m.name)}</b><small>Added by ${esc(by)}${m.at ? " · " + new Date(m.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}</small></span></div>
