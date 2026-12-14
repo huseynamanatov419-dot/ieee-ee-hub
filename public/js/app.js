@@ -511,25 +511,6 @@ function renderCal() {
     <div class="pv-sec"><h4><span>Coming up</span></h4>${nextEvents(8)}</div>
     <div class="pv-sec"><h4><span>Google Calendar</span><span class="legend2">the team's shared calendar, live</span></h4>${typeof embBlock === "function" ? embBlock("calendar", "", { openN: 1 }) : ""}</div>`;
 }
-const GUIDE = [
-  ["#00629b", "team", "Home", "Greeting, the team at a glance and a card for every section. The bell shows news; a blue badge means something new.", ""],
-  ["#e6408f", "team", "Team", "Who is in Energy Electronics, who leads, and each person's profile, projects and attendance.", "#team"],
-  ["#3b82f6", "proj", "Projects", "Every course and workshop with its stage (idea → done), sessions, attendance and documents.", "#projects"],
-  ["#0c66e4", "proj", "Tasks", "Our Trello board, live. Add, move, finish and comment on tasks here and Trello updates by itself.", "#tasks"],
-  ["#1f9d55", "proj", "Door check-in", "On event days the attendance page has a check-in screen for the laptop at the door.", "#projects/sample/attendance"],
-  ["#20b25a", "ment", "Mentors", "The five teammates' networks on one map, a mentor search per project, and each person's profile with LinkedIn beside the hub.", "#mentors"],
-  ["#f43f5e", "drive", "PR & Media", "Photos, videos, posters and posts: the PR workflow step by step, one folder per event.", "#pr"],
-  ["#14b8a6", "drive", "HR & Recruitment", "Application forms, responses in Excel, shortlists and interview schedules.", "#hr"],
-  ["#64748b", "drive", "Attendance & Certificates", "Door check-in and trackers, certificates per event and feedback surveys.", "#ops"],
-  ["#8b5cf6", "drive", "Drive", "The team's Google Drive in four numbered folders, browsable here with sheets you can edit inside the hub.", "#files"],
-  ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next.", "#calendar"],
-];
-function renderGuide() {
-  $("gv-body").innerHTML = `<div class="pv-sec"><p>This hub is new, like the branch. Sections that are still empty say what will appear there; they fill in as the team runs its first projects.</p>
-    <div class="gsteps">${GUIDE.map(([c, i, t, d, g], k) => `<button class="gstep" style="--gc:${c}" data-go="${g}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
-    <div class="pv-sec"><h4><span>On your phone</span></h4><p class="note">iPhone: open the hub in Safari → Share → Add to Home Screen. Android: Chrome menu → Add to Home screen. It opens like an app, with the EE icon.</p></div>`;
-}
-
 /* ---------- door check-in: participants type their name at the door; the attendance tracker fills itself ---------- */
 const CI = { data: {}, p: null, s: null, q: "", flash: null };
 async function ciLoad(p) { try { CI.data[p] = await (await fetch("/api/checkin?p=" + encodeURIComponent(p), { cache: "no-store" })).json(); } catch (e) { CI.data[p] = CI.data[p] || {}; } }
@@ -599,7 +580,7 @@ function route() {
   else if (typeof WS !== "undefined" && WS[sec]) renderWS(sec);
   else if (sec === "files") renderDrive(sub, sub2);
   else if (sec === "calendar") renderCal();
-  else if (sec === "guide") renderGuide();
+  else if (sec === "guide" && typeof renderGuide === "function") renderGuide();
   /* one scrollbar for everything: pages scroll with the browser window; home keeps its place */
   const was = document.body.classList.contains("pv-open");
   if (view && !was) HOME_Y = scrollY;

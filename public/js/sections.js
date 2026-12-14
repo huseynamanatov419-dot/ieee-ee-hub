@@ -134,7 +134,6 @@ const APP_IC = {
   trello: ["https://www.google.com/s2/favicons?sz=64&domain=trello.com", "Trello"],
   linkedin: ["https://www.google.com/s2/favicons?sz=64&domain=linkedin.com", "LinkedIn"],
   canva: ["https://www.google.com/s2/favicons?sz=64&domain=canva.com", "Canva"],
-  youtube: ["https://www.google.com/s2/favicons?sz=64&domain=youtube.com", "YouTube"],
   instagram: ["https://www.google.com/s2/favicons?sz=64&domain=instagram.com", "Instagram"],
 };
 const appIc = k => `<span class="app-ic"><img src="${APP_IC[k][0]}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${APP_IC[k][1][0]}'}))"></span>`;
@@ -149,7 +148,7 @@ const APPS = {
   "ci-view": () => { const [, id] = location.hash.slice(1).split("/"), A = ATTENDANCE[id]; return [["sheets", A ? sheetUrl(A.sheet) : "", "Attendance tracker"], ["drive", dUrl("attendance"), "Attendance Lists"]]; },
   "task-view": () => [["trello", TK.data?.board?.url || "https://trello.com/b/riGeCcst", TK.data?.board?.name || "Team board"], ["drive", dUrl(""), "Team folder"]],
   "mentor-view": () => [["sheets", sheetUrl(MENTOR_SHEET), "Speakers File"], ["linkedin", "https://www.linkedin.com/mynetwork/", "Your network"]],
-  "pr-view": () => [["drive", dUrl("pr"), "02 · PR & Media"], ["canva", "https://www.canva.com/", "Posters & posts"], ["linkedin", "https://www.linkedin.com/feed/", "Publish posts"], ["instagram", "https://www.instagram.com/", "Stories & posts"], ["youtube", "https://studio.youtube.com/", "Reels & videos"]],
+  "pr-view": () => [["drive", dUrl("pr"), "02 · PR & Media"], ["canva", "https://www.canva.com/", "Posters & posts"], ["linkedin", "https://www.linkedin.com/feed/", "Publish posts"], ["instagram", "https://www.instagram.com/", "Stories & posts"]],
   "hr-view": () => [["drive", dUrl("hr"), "03 · HR & Recruitment"], ["forms", "https://docs.google.com/forms/u/0/", "Application forms"], ["sheets", "https://docs.google.com/spreadsheets/u/0/", "Responses & shortlists"]],
   "ops-view": () => [["drive", dUrl("att"), "04 · Attendance & Certificates"], ["sheets", ATTENDANCE.sample ? sheetUrl(ATTENDANCE.sample.sheet) : "", "Attendance tracker"], ["forms", "https://docs.google.com/forms/u/0/", "Feedback surveys"], ["canva", "https://www.canva.com/", "Certificates"]],
   "drive-view": () => [["drive", dUrl(location.hash.slice(1).split("/").slice(1).join("/")) || dUrl(""), "This folder"], ["docs", typeof DRIVE_GUIDE !== "undefined" ? `https://docs.google.com/document/d/${DRIVE_GUIDE}/edit` : "", "00 · Start here"]],
@@ -159,9 +158,21 @@ const APPS = {
 function appsRender(id) {
   const v = $(id), h = v?.querySelector(".sheet-h"); if (!h || !APPS[id]) return;
   let bar = v.querySelector(".apps"); if (!bar) { h.insertAdjacentHTML("afterend", `<nav class="apps" aria-label="Open in other programs"></nav>`); bar = v.querySelector(".apps"); }
-  const html = APPS[id]().map(([k, u, s]) => appBtn(k, u, s)).join(""); if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = !html;
+  const html = APPS[id]().map(([k, u, s]) => appBtn(k, u, s)).join("") + (typeof upBtn === "function" ? upBtn(id) : ""); if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = !html;
 }
 Object.keys(APPS).forEach(appsRender);
 new MutationObserver(ms => ms.forEach(m => { if (APPS[m.target.id] && !m.target.hidden) appsRender(m.target.id); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 window.addEventListener("hashchange", () => Object.keys(APPS).forEach(id => !$(id)?.hidden && appsRender(id)));
 setInterval(() => Object.keys(APPS).forEach(id => $(id) && !$(id).hidden && appsRender(id)), 5000);
+
+/* left rail: the section's name appears beside its icon on hover or keyboard focus (a floating label, so nothing clips it) */
+{ const R = document.querySelector(".rail"); if (R) {
+  const t = document.createElement("div"); t.className = "rail-tip"; t.hidden = true; document.body.appendChild(t);
+  const show = b => { const n = b.querySelector(".tip")?.textContent; if (!n || matchMedia("(max-width:720px)").matches) return; const r = b.getBoundingClientRect(); t.textContent = n; t.style.left = (r.right + 10) + "px"; t.style.top = (r.top + r.height / 2) + "px"; t.hidden = false; };
+  R.addEventListener("mouseover", e => { const b = e.target.closest("button"); b && R.contains(b) ? show(b) : (t.hidden = true); });
+  R.addEventListener("mouseleave", () => (t.hidden = true));
+  R.addEventListener("focusin", e => { const b = e.target.closest("button"); if (b && b.matches(":focus-visible")) show(b); });
+  R.addEventListener("focusout", () => (t.hidden = true));
+  R.addEventListener("click", () => (t.hidden = true));
+  window.addEventListener("scroll", () => (t.hidden = true), { passive: true });
+} }

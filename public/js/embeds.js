@@ -1,6 +1,6 @@
 // Energy Electronics Hub — live embeds
 // Classic script, loaded after app.js. Paste a link and it lives inside the hub: Google Forms (fill them in here),
-// Docs, Slides, Sheets, Drive files, Looker Studio reports, Google Calendar, YouTube, Canva designs, LinkedIn and
+// Docs, Slides, Sheets, Drive files, Looker Studio reports, Google Calendar, Canva designs, LinkedIn and
 // Instagram posts. Each embed is pinned to a section (PR, HR, attendance, calendar, a project page) and, if wanted,
 // to one project, so per-project blocks show only their own. Shared for everyone through /api/embeds.
 
@@ -16,16 +16,15 @@ function embKind(u) {
   if ((m = u.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)/))) return { k: "folder", src: `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid`, h: 520, ic: "📁", n: "Drive folder" };
   if ((m = u.match(/(?:lookerstudio|datastudio)\.google\.com\/(?:u\/\d+\/)?(?:embed\/)?reporting\/([\w-]+)(?:\/page\/([\w-]+))?/))) return { k: "looker", src: `https://lookerstudio.google.com/embed/reporting/${m[1]}${m[2] ? "/page/" + m[2] : ""}`, ar: 4 / 3, ic: "📈", n: "Looker Studio" };
   if (/calendar\.google\.com/.test(u)) { const src = /\/embed\?/.test(u) ? u : (m = u.match(/[?&]cid=([^&]+)/) || u.match(/[?&]src=([^&]+)/)) ? `https://calendar.google.com/calendar/embed?src=${m[1]}&ctz=Asia%2FBaku` : u; return { k: "calendar", src, h: 620, ic: "🗓️", n: "Google Calendar" }; }
-  if ((m = u.match(/youtube\.com\/watch\?v=([\w-]{11})/) || u.match(/youtu\.be\/([\w-]{11})/) || u.match(/youtube\.com\/(?:shorts|live|embed)\/([\w-]{11})/))) return { k: "youtube", src: `https://www.youtube-nocookie.com/embed/${m[1]}`, ar: 16 / 9, ic: "▶️", n: "YouTube" };
   if ((m = u.match(/canva\.com\/design\/([\w-]+)\/([\w-]+)/))) return { k: "canva", src: `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`, ar: 16 / 9, ic: "🎨", n: "Canva" };
   if ((m = u.match(/urn:li:(activity|share|ugcPost):(\d+)/) || u.match(/(activity|share|ugcPost)[-:](\d{15,})/))) return { k: "linkedin", src: `https://www.linkedin.com/embed/feed/update/urn:li:${m[1]}:${m[2]}`, h: 640, w: 540, ic: "in", n: "LinkedIn post" };
   if ((m = u.match(/instagram\.com\/(p|reel)\/([\w-]+)/))) return { k: "instagram", src: `https://www.instagram.com/${m[1]}/${m[2]}/embed`, h: 720, w: 480, ic: "📷", n: "Instagram post" };
   if (/google\.com\/maps|maps\.app\.goo\.gl/.test(u)) { const q = decodeURIComponent((u.match(/\/place\/([^/@]+)/) || u.match(/[?&]q=([^&]+)/) || [])[1] || "ASOIU Baku").replace(/\+/g, " "); return { k: "map", src: `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`, h: 420, ic: "📍", n: "Map" }; }
   return null;
 }
-const EMB_APP = { form: "forms", doc: "docs", slides: "slides", sheet: "sheets", file: "drive", folder: "drive", looker: "looker", calendar: "calendar", youtube: "youtube", canva: "canva", linkedin: "linkedin", instagram: "instagram", map: "maps" };
+const EMB_APP = { form: "forms", doc: "docs", slides: "slides", sheet: "sheets", file: "drive", folder: "drive", looker: "looker", calendar: "calendar", canva: "canva", linkedin: "linkedin", instagram: "instagram", map: "maps" };
 const EMB_HINT = {
-  pr: "LinkedIn or Instagram posts we published, YouTube reels, Canva posters",
+  pr: "LinkedIn or Instagram posts we published, Canva posters",
   hr: "the application Google Form, the responses Sheet, the interview schedule",
   ops: "the feedback Form, certificate designs, a Looker Studio report",
   calendar: "the team's Google Calendar (Settings → Integrate calendar → public URL)",
@@ -68,7 +67,7 @@ document.addEventListener("click", e => {
 document.addEventListener("submit", async e => {
   const f = e.target.closest("[data-embadd]"); if (!f) return; e.preventDefault();
   const [sec, proj] = f.dataset.embadd.split(":"), d = Object.fromEntries(new FormData(f));
-  if (!embKind(d.url.trim())) { EMB.err = "This link can't be shown inside the hub. Google Forms, Docs, Slides, Sheets, Drive files, Looker Studio, Calendar, YouTube, Canva, LinkedIn and Instagram posts can."; embRefresh(); return; }
+  if (!embKind(d.url.trim())) { EMB.err = "This link can't be shown inside the hub. Google Forms, Docs, Slides, Sheets, Drive files, Looker Studio, Calendar, Canva, LinkedIn and Instagram posts can."; embRefresh(); return; }
   if (await embDo({ action: "add", url: d.url.trim(), title: d.title.trim(), sec, proj: proj || d.proj || "" })) EMB.adding = null, embRefresh();
 });
 embLoad();
