@@ -1,6 +1,6 @@
 // Add file: every section can send files straight into the team's Google Drive (the right folder is pre-selected).
 // Needs a personal code like every other write. The file goes browser -> Google directly (api/drive.js only opens the upload).
-const UP = { open: false, folder: "", sec: "", ready: null, q: [], list: null, err: "", busy: false };
+const UP = { mode: "", open: false, folder: "", sec: "", ready: null, q: [], list: null, err: "", busy: false };
 const UP_DEFAULT = { "team-view": "", "proj-view": "projects", "ci-view": "attendance", "task-view": "", "mentor-view": "", "pr-view": "pr", "hr-view": "hr", "ops-view": "att", "drive-view": "", "cal-view": "att", "guide-view": "" };
 const UP_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>`;
 const upBtn = id => `<button class="app-btn up-btn" data-upopen="${id}" type="button"><span class="app-ic up-ic">${UP_IC}</span><span><b>Add file</b><small>Goes straight to Drive</small></span><i aria-hidden="true">+</i></button>`;
@@ -24,9 +24,9 @@ function upRender() {
   const opts = DFOLDERS.map(x => `<option value="${esc(x.key)}" ${x.key === UP.folder ? "selected" : ""}>${"  ".repeat(upDepth(x))}${esc(x.title)}</option>`).join("");
   let body;
   if (!canEdit()) body = `<div class="up-note warn"><b>Pick your name first.</b> Choose who you are in the top right corner, then come back here.</div>`;
-  else if (UP.ready === false) body = `<div class="up-note warn"><b>Drive upload is not switched on yet.</b> The team lead adds the Google keys once (Guide → Drive → “Add file”). Until then, open the folder in Drive and drop the files there.</div>${appBtn("drive", dFolderUrl(f.id), f.title)}`;
+  else if (UP.ready === false) body = `<div class="up-note warn"><b>Add file is not switched on yet.</b> The team lead creates a free Blob store in Vercel once (Storage → Create → Blob → connect to this project) and redeploys; or adds the Google keys (Guide → Drive & Add file). Until then, open the folder in Drive and drop the files there.</div>${appBtn("drive", dFolderUrl(f.id), f.title)}`;
   else if (UP.ready === null) body = `<div class="up-note">Checking the connection…</div>`;
-  else body = `<label class="up-drop" id="up-drop"><input type="file" id="up-file" multiple hidden><span class="up-big">${UP_IC}</span><b>Drop files here or tap to choose</b><small>Up to 500 MB each · they are added to <i>${esc(f.title)}</i></small></label>
+  else body = `<label class="up-drop" id="up-drop"><input type="file" id="up-file" multiple hidden><span class="up-big">${UP_IC}</span><b>Drop files here or tap to choose</b><small>Up to 500 MB each · ${UP.mode === "blob" ? "saved in the hub" : "added to"} <i>${esc(f.title)}</i></small></label>
     ${UP.q.length ? `<div class="up-q">${UP.q.map(x => `<div class="up-row ${x.st}"><span class="n"><b>${esc(x.name)}</b><small>${upSize(x.size)}${x.st === "err" ? " · " + esc(x.msg) : ""}</small></span>${x.st === "done" ? `<a class="up-ok" href="${esc(x.link)}" target="_blank" rel="noopener">Open in Drive ↗</a>` : x.st === "err" ? `<span class="up-bad">✕</span>` : `<span class="up-bar"><i style="width:${x.pct}%"></i></span>`}</div>`).join("")}</div>` : ""}
     <details class="up-list" ${UP.list && UP.list.length ? "open" : ""}><summary>Latest in this folder${UP.list ? ` · ${UP.list.length}` : ""}</summary>${UP.list == null ? `<p class="note">Loading…</p>` : UP.list.length ? UP.list.map(x => `<a href="${esc(x.link)}" target="_blank" rel="noopener"><span>${esc(x.name)}</span><small>${new Date(x.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></a>`).join("") : `<p class="note">Nothing here yet.</p>`}</details>`;
   root.innerHTML = `<div class="up-back" data-upclose></div><div class="up-box" role="dialog" aria-modal="true" aria-label="Add files to Drive">
@@ -35,22 +35,28 @@ function upRender() {
 }
 async function upLoadList() {
   if (!canEdit() || UP.ready !== true) return; UP.list = null; upRender();
-  try { UP.list = (await upApi({ action: "list", folder: dFolder(UP.folder)?.id || DRIVE_FOLDER })).files || []; } catch (e) { UP.list = []; UP.err = upErrText(e); }
+  try { UP.list = (await upApi({ action: "list", folder: dFolder(UP.folder)?.id || DRIVE_FOLDER, key: UP.folder })).files || []; } catch (e) { UP.list = []; UP.err = upErrText(e); }
   upRender();
 }
 async function upOpen(sec) {
   UP.open = true; UP.sec = sec; UP.folder = upDefault(sec); UP.q = UP.q.filter(x => x.st === "run"); UP.err = ""; UP.list = null; upRender();
   if (!canEdit()) return;
-  if (UP.ready === null || UP.ready === false) { try { UP.ready = !!(await upApi({ action: "status" })).ready; } catch (e) { UP.ready = null; UP.err = upErrText(e); } upRender(); }
+  if (UP.ready === null || UP.ready === false) { try { { const st = await upApi({ action: "status" }); UP.ready = !!st.ready; UP.mode = st.mode || ""; } } catch (e) { UP.ready = null; UP.err = upErrText(e); } upRender(); }
   if (UP.ready === true) document.getElementById("up-file")?.click();
   upLoadList();
 }
+function upBar(it) { const rows = [...document.querySelectorAll(".up-row.run")], i = UP.q.filter(q => q.st === "run").indexOf(it); const bar = rows[i]?.querySelector(".up-bar i"); if (bar) bar.style.width = it.pct + "%"; }
 function upSend(file) {
   const it = { name: file.name, size: file.size, pct: 0, st: "run", link: "", msg: "" }; UP.q.unshift(it); upRender();
   const fid = dFolder(UP.folder)?.id || DRIVE_FOLDER;
+  if (UP.mode === "blob") {
+    if (!window.blobUpload) { it.st = "err"; it.msg = "Upload tool did not load, reload the page"; upRender(); return Promise.resolve(); }
+    return window.blobUpload(`hub/${UP.folder || "root"}/${file.name.replace(/[\\/]/g, "-")}`, file, { access: "public", handleUploadUrl: "/api/drive", clientPayload: JSON.stringify({ code: myCode(), who: ME || "" }), multipart: file.size > 40e6, onUploadProgress: p => { it.pct = Math.round(p.percentage || 0); upBar(it); } })
+      .then(r => { it.st = "done"; it.link = r.url; }).catch(e => { it.st = "err"; it.msg = upErrText(e); }).then(() => upRender());
+  }
   return upApi({ action: "start", folder: fid, name: file.name, mime: file.type || "application/octet-stream", size: file.size }).then(({ url }) => new Promise(ok => {
     const x = new XMLHttpRequest(); x.open("PUT", url);
-    x.upload.onprogress = e => { if (e.lengthComputable) { it.pct = Math.round(e.loaded / e.total * 100); const b = [...document.querySelectorAll(".up-row.run")][UP.q.filter(q => q.st === "run").indexOf(it)]?.querySelector(".up-bar i"); if (b) b.style.width = it.pct + "%"; } };
+    x.upload.onprogress = e => { if (e.lengthComputable) { it.pct = Math.round(e.loaded / e.total * 100); upBar(it); } };
     x.onload = () => { try { const j = JSON.parse(x.responseText); it.st = "done"; it.link = j.webViewLink || (j.id ? `https://drive.google.com/file/d/${j.id}/view` : dFolderUrl(fid)); } catch (e) { it.st = x.status < 300 ? "done" : "err"; it.link = dFolderUrl(fid); it.msg = "Upload failed"; } ok(); };
     x.onerror = () => { it.st = "err"; it.msg = "Connection lost"; ok(); };
     x.send(file);

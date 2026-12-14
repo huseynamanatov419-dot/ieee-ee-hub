@@ -159,7 +159,6 @@ function appsRender(id) {
   const v = $(id), h = v?.querySelector(".sheet-h"); if (!h || !APPS[id]) return;
   let bar = v.querySelector(".apps"); if (!bar) { h.insertAdjacentHTML("afterend", `<nav class="apps" aria-label="Open in other programs"></nav>`); bar = v.querySelector(".apps"); }
   const html = APPS[id]().map(([k, u, s]) => appBtn(k, u, s)).join("") + (id === "mentor-view" && typeof amBtn === "function" ? amBtn() : "") + (typeof upBtn === "function" ? upBtn(id) : ""); if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = !html;
-  meBarRender(id);
 }
 Object.keys(APPS).forEach(appsRender);
 new MutationObserver(ms => ms.forEach(m => { if (APPS[m.target.id] && !m.target.hidden) appsRender(m.target.id); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
@@ -177,22 +176,3 @@ setInterval(() => Object.keys(APPS).forEach(id => $(id) && !$(id).hidden && apps
   R.addEventListener("click", () => (t.hidden = true));
   window.addEventListener("scroll", () => (t.hidden = true), { passive: true });
 } }
-
-/* "My cards / Whole team": the Tasks switch, shown under the header of every page so nobody misses their own cards */
-const meOpen = c => !c.closed && !c.dueComplete && !/done/i.test((TK.data?.lists.find(l => l.id === c.idList) || {}).name || "");
-function meBarHTML() {
-  if (!TK.data) return `<button class="me-load" data-go="#tasks">Loading your Trello cards…</button>`;
-  const all = TK.data.cards.filter(meOpen), mine = all.filter(tkIsMine), shown = (TK.mine ? mine : all).slice().sort((a, b) => (a.due ? +new Date(a.due) : 9e15) - (b.due ? +new Date(b.due) : 9e15)).slice(0, 3);
-  const late = c => c.due && new Date(c.due) < new Date();
-  return `<div class="me-seg" role="group" aria-label="Show cards"><button class="${TK.mine ? "" : "on"}" data-memine="0">Whole team <b>${all.length}</b></button><button class="${TK.mine ? "on" : ""}" data-memine="1">My cards <b>${mine.length}</b></button></div>
-    <div class="me-next">${shown.length ? shown.map(c => `<a class="me-card ${late(c) ? "late" : ""}" href="#tasks/${c.id}"><b>${esc(c.name)}</b><small>${c.due ? (late(c) ? "overdue · " : "due ") + new Date(c.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "no date"}</small></a>`).join("") : `<span class="me-none">${TK.mine ? "Nothing assigned to you right now." : "No open cards."}</span>`}</div>
-    <a class="me-open" href="#tasks">Open board ›</a>`;
-}
-function meBarRender(id) {
-  const v = $(id); if (!v || id === "task-view" || id === "ci-view") return;
-  const apps = v.querySelector(".apps"); if (!apps) return;
-  let el = v.querySelector(".me-bar"); if (!el) { apps.insertAdjacentHTML("afterend", `<div class="me-bar" aria-label="My cards and the whole team"></div>`); el = v.querySelector(".me-bar"); }
-  const h = meBarHTML(); if (el.innerHTML !== h) el.innerHTML = h;
-  if (!TK.data && !TK.busy && typeof tkLoad === "function" && !meBarRender.tried) { meBarRender.tried = 1; tkLoad(true); [1500, 3500].forEach(t => setTimeout(() => Object.keys(APPS).forEach(i => $(i) && !$(i).hidden && meBarRender(i)), t)); }
-}
-document.addEventListener("click", e => { const b = e.target.closest("[data-memine]"); if (!b) return; TK.mine = b.dataset.memine === "1"; Object.keys(APPS).forEach(id => $(id) && !$(id).hidden && meBarRender(id)); });

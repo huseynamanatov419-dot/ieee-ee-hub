@@ -3,11 +3,14 @@
 // POST /api/drive {code, action:"status"}                         -> {ready}
 //      /api/drive {code, action:"start", folder, name, mime, size} -> {url}   (the browser then PUTs the file to this url)
 //      /api/drive {code, action:"list", folder}                    -> {files:[{id,name,link,at,size,mime}]}
+// Without Google keys it uses a Vercel Blob store instead (Vercel -> Storage -> Create -> Blob -> connect to the project; the token is added by itself).
 // Needs ONE of these in Vercel -> Settings -> Environment Variables (the person who owns the Drive adds them, never the hub):
 //   GDRIVE_CLIENT_ID + GDRIVE_CLIENT_SECRET + GDRIVE_REFRESH_TOKEN   (uploads count against the owner's own Drive space)
 //   GDRIVE_SA                                                          (a service account's JSON key; the root folder must be shared with it)
 import crypto from "node:crypto";
 import { whoIsOpen } from "./_team.js";
+import { handleUpload } from "@vercel/blob/client";
+import { list as blobList } from "@vercel/blob";
 
 const ROOT = "1xzEFNgYSfjlQms1mWdDRPMYcOthiBg1m";
 const BAD = /\.(exe|bat|cmd|com|msi|scr|ps1|vbs|jar|apk|dmg|pif|lnk|dll|sh)$/i;
@@ -56,11 +59,28 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   try {
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    if (b.type) {
+      const out = await handleUpload({ body: b, request: req, onBeforeGenerateToken: async (pathname, clientPayload) => {
+        let cp = {}; try { cp = JSON.parse(clientPayload || "{}"); } catch (er) {}
+        if (!whoIsOpen(cp.code, cp.who)) throw new Error("Pick your name first (top right), then you can add files.");
+        if (!/^hub\/[a-z0-9/-]{1,60}\/[^/]{1,180}$/.test(pathname) || BAD.test(pathname)) throw new Error("This kind of file can't be added.");
+        return { maximumSizeInBytes: MAX, addRandomSuffix: true };
+      }, onUploadCompleted: async () => {} });
+      return res.status(200).json(out);
+    }
     const who = whoIs(b.code);
     if (!who) return res.status(403).json({ error: "Pick your name first (top right), then you can add files." });
+    const e = process.env, driveOn = !!((e.GDRIVE_CLIENT_ID && e.GDRIVE_CLIENT_SECRET && e.GDRIVE_REFRESH_TOKEN) || e.GDRIVE_SA), blobOn = !!e.BLOB_READ_WRITE_TOKEN;
+    if (b.action === "status") return res.status(200).json({ ready: driveOn || blobOn, mode: driveOn ? "drive" : blobOn ? "blob" : "" });
+    if (!driveOn && b.action === "list" && blobOn) {
+      const key = /^[a-z0-9/-]{0,60}$/.test(String(b.key || "")) ? String(b.key || "") : "";
+      const r = await blobList({ prefix: `hub/${key || "root"}/`, limit: 200 });
+      const files = r.blobs.filter(x => x.pathname.split("/").length === (key || "root").split("/").length + 2).sort((a, b2) => new Date(b2.uploadedAt) - new Date(a.uploadedAt)).slice(0, 15)
+        .map(x => ({ id: x.url, name: x.pathname.split("/").pop().replace(/-[A-Za-z0-9]{16,40}(?=\.[^.]+$|$)/, ""), mime: "", link: x.url, at: x.uploadedAt, size: x.size }));
+      return res.status(200).json({ ready: true, files });
+    }
     let t;
-    try { t = await token(); } catch (e) { if (e.nc) return res.status(200).json({ ready: false }); throw e; }
-    if (b.action === "status") return res.status(200).json({ ready: true });
+    try { t = await token(); } catch (er) { if (er.nc) return res.status(200).json({ ready: false }); throw er; }
     const folder = String(b.folder || ROOT);
     if (!(await allowed(folder, t))) return res.status(400).json({ error: "That folder is not part of the team Drive." });
     if (b.action === "list") {

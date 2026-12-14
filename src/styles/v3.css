@@ -378,3 +378,16 @@ body.tk-modal-open { overflow: hidden; }
 .tk-bar .seg button { padding: 9px 18px; font-size: 14px; font-weight: 700; }
 .tk-bar .seg button.on { background: #0c66e4; color: #fff; }
 .me-card, .me-card:hover, .me-open, .me-open:hover { text-decoration: none; }
+
+/* every bar of the "My cards / Whole team" kind: filters, tabs and tool rows stand out as filled panels */
+.seg { padding: 4px; gap: 4px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--accent) 38%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--accent) 70%, transparent); }
+.seg button { padding: 9px 16px; border-radius: 11px; font-size: 13.5px; font-weight: 700; }
+.seg button:hover { color: var(--fg); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.seg button.on { background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 6px 14px -8px var(--accent); }
+.ptabs { margin: 10px 14px 4px; padding: 6px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, var(--solid)); box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--accent) 70%, transparent); }
+.ptabs button { padding: 9px 16px; border-radius: 11px; font-size: 13.5px; font-weight: 700; }
+.ptabs button.on { box-shadow: 0 6px 14px -8px var(--accent); }
+.at-bar, .tk-bar, .att-tools, .ci-top, .cal2-nav { padding: 10px 12px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 9%, var(--solid)), var(--solid) 75%); box-shadow: 0 8px 20px -16px color-mix(in srgb, var(--accent) 70%, transparent); }
+.tk-bar.pv-sec { margin: 0 0 12px; }
+.tk-bar .seg { background: color-mix(in srgb, #0c66e4 12%, var(--panel-2)); border-color: color-mix(in srgb, #0c66e4 45%, var(--line)); }
+.tk-bar .seg button.on { background: #0c66e4; color: #fff; }
