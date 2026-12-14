@@ -41,7 +41,7 @@ function openPicker() {
 }
 function renderMe() {
   const m = TEAM.find(x => x.name === ME);
-  $("me-chip").innerHTML = `${pav(ME, ME ? "me" : "anon")}<span class="mc-t"><b>${ME ? esc(ME.split(" ")[0]) : "Guest"}</b><small>${m ? esc(m.role) : "Pick your name"}</small></span>`;
+  $("me-chip").innerHTML = `${pav(ME, ME ? "me" : "anon")}<span class="mc-t"><b>${ME ? esc(ME.split(" ")[0]) : "Guest"}</b><small>${m ? esc(m.role) : (() => { try { return localStorage.getItem("ee-guest") === "1" ? "View only · tap to sign in" : "Pick your name"; } catch (e) { return "Pick your name"; } })()}</small></span>`;
 }
 
 /* ---------- notifications: badge on the bell until opened ---------- */
@@ -648,8 +648,8 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "att-q") { attQ = e.target.value; const p = e.target.selectionStart; route(); const q = $("att-q"); q?.focus(); q?.setSelectionRange(p, p); } });
 document.addEventListener("click", e => {
-  const pick = e.target.closest("[data-pick]"); if (pick) { setMe(pick.dataset.pick); $("picker").hidden = true; renderTop(); return; }
-  if (e.target.closest("#pk-guest")) { try { localStorage.setItem("ee-guest", "1"); } catch (x) {} $("picker").hidden = true; return; }
+  const pick = e.target.closest("[data-pick]"); if (pick) { try { localStorage.removeItem("ee-guest"); } catch (x) {} setMe(pick.dataset.pick); $("picker").hidden = true; renderTop(); return; }
+  if (e.target.closest("#pk-guest")) { try { localStorage.setItem("ee-guest", "1"); } catch (x) {} setMe(null); $("picker").hidden = true; renderTop(); return; }
   if (e.target.closest("#me-chip")) { openPicker(); return; }
   if (e.target.closest("#bell")) { openBell(); return; }
   if (!e.target.closest("#npop")) $("npop").hidden = true;
