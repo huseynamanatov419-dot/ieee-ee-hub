@@ -1,4 +1,4 @@
-// Energy Electronics Hub — team workspaces: PR & Media, HR & Recruitment, Operations
+// Energy Electronics Hub — team workspaces: PR & Media, HR & Recruitment, Attendance & Certificates
 // Classic script, loaded after app.js. In IMechE a separate team ran each of these; here our one team does all of it,
 // so each job gets a page that mirrors its Drive folder: the workflow step by step, every subfolder, and one
 // collapsible block per project showing that project's own folders. Every tile opens the folder live in the hub
@@ -13,11 +13,12 @@ const WS = {
   hr: { view: "hr-view", body: "hrv-body", root: "hr", color: "#14b8a6",
     lead: "From the application form to the final list: forms are made per event, responses go to Excel, the shortlist and interview schedule decide who is selected.",
     flow: [["Form", "hr-forms", "One Google Form per event."], ["Responses", "hr-responses", "Exported to Excel, one file per event."], ["Shortlist", "hr-shortlists", "Selected / not selected, with the reason."],
-      ["Interviews", "hr-schedules", "Slots, interviewers and rooms."], ["Scores", "hr-notes", "Interviewers' notes and score sheets."], ["Results", "hr-results", "Final lists and the e-mails sent."]],
+      ["Interviews", "hr-schedules", "Slots, interviewers and rooms; who is finally selected."]],
     per: ["hr-forms"], perHint: "a folder with the event's name inside Application Forms" },
-  ops: { view: "ops-view", body: "opv-body", root: null, color: "#64748b",
-    lead: "Everything that keeps the team running: attendance and certificates, mentors' paperwork, partners and venues, money, meetings and the archive.",
-    groups: ["att", "ment", "partners", "finance", "meetings", "archive"], per: ["att-certs"], perHint: "a folder with the event's name inside Certificates" },
+  ops: { view: "ops-view", body: "opv-body", root: "att", color: "#64748b",
+    lead: "Who came, who gets a certificate and what they thought: the door check-in fills the attendance tracker, certificates go out per event, feedback closes the loop.",
+    flow: [["Check-in", "attendance", "The door check-in fills each project's tracker (Bootcamp format)."], ["Certificates", "att-certs", "One folder per event, for everyone who met the attendance rule."], ["Feedback", "att-feedback", "After-event surveys and their results."]],
+    per: ["att-certs"], perHint: "a folder with the event's name inside Certificates" },
 };
 const wsUi = { open: {} };
 const wsAnc = (f, rootId) => { let x = f; while (x) { if (x.id === rootId) return true; x = DFOLDERS.find(p => p.id === x.parent); } return false; };
@@ -44,10 +45,10 @@ function renderWS(sec) {
       <div class="pv-sec"><h4><span>All folders</span><a class="lnk" href="${dFolderUrl(root.id)}" target="_blank" rel="noopener">${esc(root.title)} in Drive ↗</a></h4><div class="ws-grid">${dKids(root.id).map(wsTile).join("")}</div></div>`;
   } else {
     html += w.groups.map(k => { const g = dFolder(k); return `<div class="pv-sec"><h4><span>${esc(g.title)}</span><span class="legend2">${esc(g.blurb)} · <a class="lnk" href="${dFolderUrl(g.id)}" target="_blank" rel="noopener">Drive ↗</a></span></h4>
-      ${k === "ment" ? `<p class="note" style="margin:-4px 0 10px">The Speakers File itself lives in Hüseyn's Drive: <a class="lnk" href="https://docs.google.com/spreadsheets/d/${MENTOR_SHEET}/edit" target="_blank" rel="noopener">open it ↗</a> · the people are in the <a class="lnk" data-go="#mentors">Mentor Network ›</a></p>` : ""}
       ${k === "att" ? `<p class="note" style="margin:-4px 0 10px">The door check-in and each project's attendance tracker live on the project pages: <a class="lnk" data-go="#projects">Projects ›</a></p>` : ""}
       <div class="ws-grid">${dKids(g.id).map(wsTile).join("") || wsTile(g)}</div></div>`; }).join("");
   }
+  if (sec === "ops") html += `<div class="pv-sec"><p class="note">The door check-in screen and each project's live tracker are on the project pages: <a class="lnk" data-go="#projects/sample/attendance">see the sample tracker ›</a></p></div>`;
   html += wsPerProject(w);
   html += `<div class="pv-sec"><p class="note">How the whole Drive is organised: <a class="lnk" href="https://docs.google.com/document/d/${DRIVE_GUIDE}/edit" target="_blank" rel="noopener">00 · Start here ↗</a> · or browse it in the hub: <a class="lnk" data-go="#files">Team Drive ›</a></p></div>`;
   el.innerHTML = html;

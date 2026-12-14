@@ -49,7 +49,7 @@
     <button id="nav-mentors" data-c="#20b25a" data-go="#mentors" aria-label="Mentor network"><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M14 15.2c3 .1 5.5 1.9 5.5 4.8"/></svg><span class="tip">Mentors</span></button>
     <button id="nav-pr" data-c="#f43f5e" data-go="#pr" aria-label="PR and media"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="tip">PR &amp; Media</span></button>
     <button id="nav-hr" data-c="#14b8a6" data-go="#hr" aria-label="HR and recruitment"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12.5l2 2 4-4"/></svg><span class="tip">HR &amp; Recruitment</span></button>
-    <button id="nav-ops" data-c="#64748b" data-go="#ops" aria-label="Operations"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12.5h18"/></svg><span class="tip">Operations</span></button>
+    <button id="nav-ops" data-c="#64748b" data-go="#ops" aria-label="Attendance and certificates"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="13" rx="2"/><path d="M8 8h8M8 11.5h5"/><circle cx="12" cy="18.5" r="2.5"/><path d="M10.5 20.5 10 23M13.5 20.5 14 23"/></svg><span class="tip">Attendance &amp; Certificates</span></button>
     <button id="nav-files" data-c="#8b5cf6" data-go="#files" aria-label="Team drive"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg><span class="tip">Drive</span></button>
     <button id="nav-cal" data-c="#f97316" data-go="#calendar" aria-label="Calendar"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tip">Calendar</span></button>
     <div class="sp"></div>
@@ -101,11 +101,11 @@
     </section>
 
     <section class="card" aria-labelledby="ws-h">
-      <div class="card-h"><div><h2 id="ws-h">Team workspaces</h2><p>One team, every job: PR, recruitment and operations, each with its own page and Drive folders.</p></div><button class="btn" data-go="#files">Open drive</button></div>
+      <div class="card-h"><div><h2 id="ws-h">Team workspaces</h2><p>One team, every job: PR, recruitment, attendance and certificates, each with its own page and Drive folder.</p></div><button class="btn" data-go="#files">Open drive</button></div>
       <div class="ee-grid ws-home">
         <button class="pj" data-go="#pr" style="--wc:#f43f5e"><div class="pj-m"><span class="st">📸 PR &amp; Media</span></div><h3>Photos, posters, posts</h3><p>Shoot → edit → design → post → announce, one folder per event.</p></button>
         <button class="pj" data-go="#hr" style="--wc:#14b8a6"><div class="pj-m"><span class="st">🧾 HR &amp; Recruitment</span></div><h3>Forms, shortlists, interviews</h3><p>Application form → responses in Excel → shortlist → interviews → results.</p></button>
-        <button class="pj" data-go="#ops" style="--wc:#64748b"><div class="pj-m"><span class="st">🗂️ Operations</span></div><h3>Certificates, partners, budget, minutes</h3><p>Attendance and certificates, mentors' paperwork, sponsors, money and meetings.</p></button>
+        <button class="pj" data-go="#ops" style="--wc:#64748b"><div class="pj-m"><span class="st">🎓 Attendance &amp; Certificates</span></div><h3>Check-in, certificates, feedback</h3><p>Door check-in fills the tracker → certificates per event → feedback surveys.</p></button>
       </div>
     </section>
 
@@ -149,7 +149,7 @@
   <div class="sheet-h"><div><div class="eyebrow">Team · HR</div><h2 id="hrv-h">HR &amp; Recruitment</h2></div><button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="pv-body" id="hrv-body"></div></div></div>
 <div class="overlay pv" id="ops-view" hidden role="dialog" aria-modal="true" aria-labelledby="opv-h"><div class="sheet">
-  <div class="sheet-h"><div><div class="eyebrow">Team · Operations</div><h2 id="opv-h">Operations</h2></div><button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sheet-h"><div><div class="eyebrow">Team · Attendance</div><h2 id="opv-h">Attendance &amp; Certificates</h2></div><button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="pv-body" id="opv-body"></div></div></div>
 <div class="overlay pv" id="drive-view" hidden role="dialog" aria-modal="true" aria-labelledby="dv-h"><div class="sheet">
   <div class="sheet-h"><div><div class="eyebrow">Team · Drive</div><h2 id="dv-h">Energy Electronics</h2></div><button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>

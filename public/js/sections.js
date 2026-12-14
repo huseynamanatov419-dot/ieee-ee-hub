@@ -62,11 +62,11 @@ const SX = {
     chips: () => { const S = mStats(); return [["Scouted", S.total], ["Picked by 2+", S.multi], ["Contacted", S.contacted], ["Said yes", S.accepted + S.future, S.accepted + S.future ? 1 : 0]]; } },
   "pr-view": { k: "pr", c: "#f43f5e", tag: "Our own PR desk: photos and videos from every session, posters on the brand kit, posts ready for Instagram and LinkedIn.",
     chips: () => { const r = dFolder("pr"); return [["Folders", dKids(r.id).length], ["Files", dDeep(r.id)], ["Event folders", DFOLDERS.filter(f => f.parent === dFolder("pr-photos").id).length]]; } },
-  "hr-view": { k: "hr", c: "#14b8a6", tag: "Recruitment end to end: application forms, responses in Excel, shortlists, interview schedules and results.",
-    chips: () => { const r = dFolder("hr"); return [["Steps", 6], ["Files", dDeep(r.id)], ["Forms", DFOLDERS.filter(f => f.parent === dFolder("hr-forms").id).length]]; } },
-  "ops-view": { k: "ops", c: "#94a3b8", tag: "Certificates, mentors' paperwork, partners and venues, budgets, minutes and the archive: everything that keeps the team running.",
-    chips: () => [["Areas", 6], ["Folders", DFOLDERS.filter(f => ["att", "ment", "partners", "finance", "meetings", "archive"].some(k => f.parent === dFolder(k).id)).length], ["Budget", "165–205 AZN"]] },
-  "drive-view": { k: "files", c: "#8b5cf6", tag: "The team's Google Drive in nine numbered folders, one per kind of work, mirrored here with sheets you can edit inside the hub.",
+  "hr-view": { k: "hr", c: "#14b8a6", tag: "Recruitment end to end: application forms, responses in Excel, shortlists and interview schedules.",
+    chips: () => { const r = dFolder("hr"); return [["Steps", 4], ["Files", dDeep(r.id)], ["Event forms", DFOLDERS.filter(f => f.parent === dFolder("hr-forms").id).length]]; } },
+  "ops-view": { k: "ops", c: "#94a3b8", tag: "Who came, who gets a certificate and what they thought: check-in, certificates and feedback for every event.",
+    chips: () => { const r = dFolder("att"); return [["Folders", dKids(r.id).length], ["Files", dDeep(r.id)], ["Certificate folders", DFOLDERS.filter(f => f.parent === dFolder("att-certs").id).length]]; } },
+  "drive-view": { k: "files", c: "#8b5cf6", tag: "The team's Google Drive in four numbered folders, one per kind of work, mirrored here with sheets you can edit inside the hub.",
     chips: () => [["Sections", dKids(DRIVE_FOLDER).length], ["Folders", DFOLDERS.length - 1], ["Files", DRIVE_FILES.length], ["Synced", DRIVE_SYNC.split(",")[0]]] },
   "cal-view": { k: "calendar", c: "#f97316", tag: "Sessions, deadlines and team meetings in one month view, with what comes next.",
     chips: () => { const t = new Date().toISOString().slice(0, 10); return [["Upcoming", EVENTS.filter(e => e.date >= t).length], ["This month", EVENTS.filter(e => e.date.slice(0, 7) === t.slice(0, 7)).length]]; } },
@@ -88,9 +88,6 @@ function sxBuild() {
     h.addEventListener("pointermove", e => { const r = h.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
       h.style.setProperty("--hx", (x * 100).toFixed(1) + "%"); h.style.setProperty("--hy", (y * 100).toFixed(1) + "%");
       h.querySelector(".sx-bg").style.transform = `translate(${((x - .5) * -14).toFixed(1)}px, ${((y - .5) * -10).toFixed(1)}px)`; }, { passive: true });
-    /* fold into a slim bar once the page scrolls */
-    const body = v.querySelector(".pv-body");
-    body?.addEventListener("scroll", () => { const t = body.scrollTop; if (t > 36 && !h.classList.contains("sx-mini")) h.classList.add("sx-mini"); else if (t < 6 && h.classList.contains("sx-mini")) h.classList.remove("sx-mini"); }, { passive: true });
   });
 }
 /* numbers: count up when a page opens, then quietly keep them current */
@@ -110,9 +107,9 @@ setInterval(() => Object.keys(SX).forEach(id => { if ($(id) && !$(id).hidden) sx
 /* ---------- 3. blocks rise into view as the page scrolls ---------- */
 const SX_IO = "IntersectionObserver" in window && !FX_CALM ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); SX_IO.unobserve(e.target); } }), { threshold: .08 }) : null;
 function sxReveal(body) {
-  if (!SX_IO || !body) return; const h = body.clientHeight;
+  if (!SX_IO || !body) return;
   body.querySelectorAll(":scope > .pv-sec, :scope > div > .pv-sec, .mnet, .rcard, .tk-col").forEach(el => {
-    if (el._sx) return; el._sx = 1; if (el.getBoundingClientRect().top - body.getBoundingClientRect().top < h) return;
+    if (el._sx) return; el._sx = 1; if (el.getBoundingClientRect().top < innerHeight) return;
     el.classList.add("sx-rv"); SX_IO.observe(el);
   });
 }

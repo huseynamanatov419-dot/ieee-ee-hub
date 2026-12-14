@@ -193,3 +193,22 @@ main :is(.at-kpi:not(.hl), .pj, .gstep, .mem, .wk div, .mtr, .chip) {
 .ws-home .pj::before { background: linear-gradient(90deg, var(--wc), var(--volt)); }
 @media (max-width: 900px) { .ws-flow { grid-template-columns: 1fr 1fr; } .ws-flow::before { display: none; } }
 @media (max-width: 520px) { .ws-flow { grid-template-columns: 1fr; } }
+
+/* ---------------- sections scroll with the page (one scrollbar: the browser's) ---------------- */
+#team-view.overlay, .overlay.pv { position: absolute; inset: 0 0 auto 0; min-height: 100vh; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; place-items: stretch; align-content: start; }
+@media (min-width: 721px) { #team-view.overlay, .overlay.pv { inset: 0 0 auto 112px; padding: 76px 18px 18px 0; } }
+@media (max-width: 720px) { #team-view.overlay, .overlay.pv { padding-bottom: 96px; } }
+#team-view.overlay > .sheet, .overlay.pv > .sheet { height: auto; min-height: calc(100vh - 94px); overflow: clip; }
+.overlay.pv .pv-body { flex: none; overflow: visible; }
+body.pv-open main { display: none; }
+@media (min-width: 721px) { body.pv-open .rail { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); width: 76px; } }
+.tk-drawer { position: fixed; z-index: 85; top: 0; bottom: 0; height: 100vh; }
+
+/* ---------------- LinkedIn in a centred window over the hub ---------------- */
+.li-shade { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(2, 18, 30, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: liIn .25s ease-out; }
+@keyframes liIn { from { opacity: 0; } }
+.li-card { width: min(460px, calc(100vw - 32px)); padding: 26px 26px 22px; border-radius: 24px; background: var(--sheet); border: 1px solid var(--line-2); box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .7); display: grid; gap: 12px; justify-items: center; text-align: center; }
+.li-card .mp-in { width: 54px; height: 54px; border-radius: 14px; font-size: 24px; box-shadow: 0 0 0 8px color-mix(in srgb, #0a66c2 18%, transparent); animation: liPulse 2s ease-in-out infinite; }
+@keyframes liPulse { 50% { box-shadow: 0 0 0 14px color-mix(in srgb, #0a66c2 6%, transparent); } }
+.li-card b { font: 700 19px var(--f-display); } .li-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.li-card .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }

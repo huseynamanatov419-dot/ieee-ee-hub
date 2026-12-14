@@ -88,26 +88,23 @@ const MENTORS = [{"id": "elchin-targuluyev", "name": "Elchin Targuluyev", "field
 
 /* ---------- TEAM DRIVE — mirrors the "IEEE ASOIU · Energy Electronics" Google Drive folder (same structure as the IMechE hub) ---------- */
 const DRIVE_FOLDER = "1xzEFNgYSfjlQms1mWdDRPMYcOthiBg1m";
-const DRIVE_SYNC = "14 Dec 2026, 16:35";
-/* Mirrors the Drive: nine numbered folders, one per kind of work (projects, PR, HR, attendance, mentors, partners, finance, meetings, archive).
+const DRIVE_SYNC = "14 Dec 2026, 17:00";
+/* Mirrors the Drive: four numbered folders, one per kind of work (projects, PR & media, HR & recruitment, attendance & certificates).
    key = the hub address (#files/<key>); proj links a per-event folder to its project. */
 const DFOLDERS = [
-  { id: DRIVE_FOLDER, key: "", title: "Energy Electronics", parent: null, blurb: "The team's shared Drive folder: nine numbered folders, one per kind of work." },
+  { id: DRIVE_FOLDER, key: "", title: "Energy Electronics", parent: null, blurb: "The team's shared Drive folder: four numbered folders, one per kind of work." },
   { id: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", key: "projects", title: "01 · Projects", parent: DRIVE_FOLDER, blurb: "Every project from proposal to the last session: proposals by round, approved, running and completed projects, templates." },
   { id: "1HWb5jZeWBwFzOsh_sysvyHptGkfZNmzz", key: "proposed", title: "Proposed projects", parent: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", blurb: "Minute sheets for projects the team puts forward, by proposal round." },
   { id: "1PMk3sUnYbj50JS-YzU5S9YO7GwKlrzsS", key: "proposed/1st", title: "1st Proposals", parent: "1HWb5jZeWBwFzOsh_sysvyHptGkfZNmzz", blurb: "First round of proposals." },
   { id: "1Yl4W-z-gFYZiSfDOa0isTXXn9xWkyJj5", key: "proposed/2nd", title: "2nd Proposals", parent: "1HWb5jZeWBwFzOsh_sysvyHptGkfZNmzz", blurb: "Second round of proposals." },
   { id: "1t0IMZ_73whOMOPCeJq1Gdjfp4kbf4-r7", key: "approved", title: "Approved Projects", parent: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", blurb: "Proposals the branch has approved: a copy of each approved minute sheet." },
-  { id: "1u_KDkB6jqfIK9IqyeN5grQlp8XHLBB66", key: "running", title: "Running Projects", parent: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", blurb: "Working files of projects that are under way." },
   { id: "1lhXZVLSOPjGN4t90VSZDLCrFz4qn8H5W", key: "completed", title: "Completed Projects", parent: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", blurb: "Final reports and everything kept from finished projects." },
-  { id: "1M-CxG2klZk-IOhn6J9Lb8NC0J4cCatx1", key: "templates", title: "Project Templates", parent: "10avIBqnBPv1M-14WduesdKg08uzDiLIR", blurb: "Minute-sheet, agenda and report templates to start from." },
   { id: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", key: "pr", title: "02 · PR & Media", parent: DRIVE_FOLDER, blurb: "Our own PR: photos, videos, posters, posts and the brand kit." },
   { id: "1Q8n1aBlVmA0o9YL-h_0h-pRHsbTa2pRU", key: "pr-photos", title: "Photos", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "One folder per event; best shots first." },
   { id: "1PQuivSR5kDdOcd46IC1Nif5POLIEPZrb", key: "pr-photos-autocad", title: "AutoCAD Basics Workshop", parent: "1Q8n1aBlVmA0o9YL-h_0h-pRHsbTa2pRU", blurb: "Photos from the AutoCAD Basics Workshop.", proj: "autocad" },
   { id: "1KFQhh0u0i88YtP89adRj5d7WAGQS1MMD", key: "pr-videos", title: "Videos & Reels", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "Raw clips and edited reels." },
   { id: "1xgynxbOfa9uJV0vu9F17r5OikpDNGbY5", key: "pr-posters", title: "Posters & Designs", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "Posters, banners and certificate designs (Canva exports and sources)." },
   { id: "1ffD0-3z1a6sB1ItA8Y0wnsOJ74g-O8ul", key: "pr-social", title: "Social Media Posts", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "Ready-to-post images and captions for Instagram and LinkedIn." },
-  { id: "1lj5PWbAwpxjHz-NK1JMCaEKRcavhaRyC", key: "pr-brand", title: "Brand Kit (logos & templates)", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "IEEE and ASOIU logos, colours and the templates everyone uses." },
   { id: "1-AlKc_qXKjap8ipzSactBXEHOyAsClMo", key: "pr-press", title: "Announcements & Press", parent: "1MDUtuJg-jbZDW62DJfrv3u3B9LT3Qy8m", blurb: "Announcement texts and anything published about us." },
   { id: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", key: "hr", title: "03 · HR & Recruitment", parent: DRIVE_FOLDER, blurb: "Application forms, responses, selection, interviews and results, plus our own team records." },
   { id: "1xTYHV0P91ZiZ2r7BPm0bd0I6LgwQxtji", key: "hr-forms", title: "Application Forms", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "One Google Form per event." },
@@ -115,30 +112,11 @@ const DFOLDERS = [
   { id: "1t4rzRPqONm2MjknTAKW5eSdn0tel3_HL", key: "hr-responses", title: "Form Responses (Excel)", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Form responses exported to Excel, one file per event." },
   { id: "1AHl9Hyy2KmeL01aXWlQKW-_npIffQrOy", key: "hr-shortlists", title: "Selection & Shortlists", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Who was selected and who was not, with the reason." },
   { id: "1bVx8ZzhnW9kpHC5vXrrIXAyYtBB-wDdX", key: "hr-schedules", title: "Interview Schedules", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Interview slots: who, when, where, which interviewer." },
-  { id: "1XfHijHjh1nbLHyAlXIcmYZnC1H9JE2G_", key: "hr-notes", title: "Interview Notes & Scores", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Interviewers' notes and score sheets." },
-  { id: "1-lApHWLXJmggYnIxLLPQ5e3q02tZKFeu", key: "hr-results", title: "Results & Notifications", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Final lists and the e-mails sent to applicants." },
-  { id: "1OV8hZ01MKxPQx1gGVREXmE6CB4TzeB3W", key: "hr-team", title: "Team Member Records", parent: "1cLELiWmU1nsnK1_fc8KzYNgyJ9bX94hq", blurb: "Our own team: roles, contacts, onboarding." },
   { id: "1CMb2KxFVJ2LA5bnXGgPzgjTQSUwnl1KY", key: "att", title: "04 · Attendance & Certificates", parent: DRIVE_FOLDER, blurb: "Attendance trackers, certificates and feedback surveys." },
   { id: "1XPoE-S4U7a44LQ5e_Wop3Klcg2sqRiuH", key: "attendance", title: "Attendance Lists", parent: "1CMb2KxFVJ2LA5bnXGgPzgjTQSUwnl1KY", blurb: "Attendance trackers, one per project, all in the same format." },
   { id: "1dxv7wxXFIGlYbopAXO8y1P0GiqbknIgQ", key: "att-certs", title: "Certificates", parent: "1CMb2KxFVJ2LA5bnXGgPzgjTQSUwnl1KY", blurb: "Certificates, one folder per event." },
   { id: "1_-O-TBOpfFR_xjG0N5upPYEyIfBaSfY8", key: "att-certs-autocad", title: "AutoCAD Basics Workshop", parent: "1dxv7wxXFIGlYbopAXO8y1P0GiqbknIgQ", blurb: "Certificates for the AutoCAD Basics Workshop.", proj: "autocad" },
   { id: "1nVQ5kXlnZ4FaMBoCyEuc7VbvvEkmbgoR", key: "att-feedback", title: "Feedback Surveys", parent: "1CMb2KxFVJ2LA5bnXGgPzgjTQSUwnl1KY", blurb: "After-event feedback forms and their results." },
-  { id: "1MQBp3dHZzn0lfHh8oRHP6oiLZJTTuYFy", key: "ment", title: "05 · Mentors & Speakers", parent: DRIVE_FOLDER, blurb: "Outreach to mentors and speakers, their materials and our thank-you letters." },
-  { id: "1q02IyTvjRbCOqv3Gy4sGckZ_g1g1E4JU", key: "ment-outreach", title: "Outreach & Invitations", parent: "1MQBp3dHZzn0lfHh8oRHP6oiLZJTTuYFy", blurb: "Invitation e-mails and messages sent to mentors." },
-  { id: "1nnpdZiSInVzkSK4qjksftrKGkMitGHeM", key: "ment-slides", title: "Speaker Materials (slides)", parent: "1MQBp3dHZzn0lfHh8oRHP6oiLZJTTuYFy", blurb: "Slides and handouts from our speakers." },
-  { id: "1XEVbhUJHRHwABUrDJijACMXmwI1k68_I", key: "ment-thanks", title: "Thank-you Letters", parent: "1MQBp3dHZzn0lfHh8oRHP6oiLZJTTuYFy", blurb: "Letters and certificates of appreciation." },
-  { id: "1vr4QD7c-r9xaEEbUCqsldPCeCX_z2bX1", key: "partners", title: "06 · Partnerships & Sponsors", parent: DRIVE_FOLDER, blurb: "Sponsors, venues and official letters." },
-  { id: "1zVAM4ARspImAdx5o3ohkgl1AtKZaoMUC", key: "partners-sponsors", title: "Sponsors", parent: "1vr4QD7c-r9xaEEbUCqsldPCeCX_z2bX1", blurb: "Sponsor list, proposals and agreements." },
-  { id: "1kk0nBWSAy7syKCLbkC_JaTp2jQTbyln5", key: "partners-venues", title: "Venues & Rooms", parent: "1vr4QD7c-r9xaEEbUCqsldPCeCX_z2bX1", blurb: "Room bookings at ASOIU, UFAZ and partners." },
-  { id: "1qAxp-xWpxyxhCO1D8MBSZLLJqrhGzMiX", key: "partners-letters", title: "Official Letters", parent: "1vr4QD7c-r9xaEEbUCqsldPCeCX_z2bX1", blurb: "Letters to and from the university and companies." },
-  { id: "1R7n6HwknTJHI6zikIHHUyoR0A_oHmRrz", key: "finance", title: "07 · Finance & Budget", parent: DRIVE_FOLDER, blurb: "Budgets per project, receipts and invoices." },
-  { id: "1gJMwAbd8_mIbQipNAtv40q8vgyb9LV46", key: "finance-budgets", title: "Budgets", parent: "1R7n6HwknTJHI6zikIHHUyoR0A_oHmRrz", blurb: "One budget per project (e.g. AutoCAD: 165–205 AZN)." },
-  { id: "13bTG6wKJeQwU0f3VCsne2yemYJ6BEfqk", key: "finance-receipts", title: "Receipts & Invoices", parent: "1R7n6HwknTJHI6zikIHHUyoR0A_oHmRrz", blurb: "Proof of every payment." },
-  { id: "1XrasIHQYKxPqZIVoh8xi-hsLXsKXNF2H", key: "meetings", title: "08 · Meetings & Reports", parent: DRIVE_FOLDER, blurb: "Meeting minutes, monthly reports and plans." },
-  { id: "1j2zayA62bCDSXQzRXF-vfwx0UZG2_uqJ", key: "meetings-minutes", title: "Meeting Minutes", parent: "1XrasIHQYKxPqZIVoh8xi-hsLXsKXNF2H", blurb: "Notes from every team meeting, dated." },
-  { id: "1Igzeq4QuDjU1z88Yp1pqMuCvWQCkRBDv", key: "meetings-reports", title: "Monthly Reports", parent: "1XrasIHQYKxPqZIVoh8xi-hsLXsKXNF2H", blurb: "What the team did each month, for the branch." },
-  { id: "1Ehn8jFgCWNv15DrhPeEHm_hM03YRtK47", key: "meetings-plans", title: "Plans & Roadmaps", parent: "1XrasIHQYKxPqZIVoh8xi-hsLXsKXNF2H", blurb: "Semester plans and next-month task lists." },
-  { id: "1JTdDxcY6Lk7XJ-K4rRv1aMxRKDZT-syu", key: "archive", title: "09 · Archive", parent: DRIVE_FOLDER, blurb: "Finished years and anything we no longer use. Move, don't delete." },
 ];
 const DRIVE_GUIDE = "1lQozUY4T2n5m5N-srClibJozv2NbYIjVjztfW56Tx18";
 
@@ -149,7 +127,7 @@ const DRIVE_FILES = [
     ["1XvcwJi9vi5dsAVPFh1Bk7iHGDhB9IMrS", "AutoCAD Basics Workshop (Nilufar Javadli).pdf", "pdf", "autocad"], ["1Qi3V-VLk_iXqFbiXBT5LJ3EroUY9OLhX", "ASOIU Solar Energy Project.pdf", "pdf", "solar"]]
     .map(([id, name, ext, project]) => ({ id, name, ext, parent: "1PMk3sUnYbj50JS-YzU5S9YO7GwKlrzsS", modified: "2026-12-13", project, proposal: true })),
   { id: "18X35qYUjoXgIw7AXQuRi60J8FSl08ZK4", name: "AutoCAD Basics Workshop (Nilufar Javadli).pdf", ext: "pdf", parent: "1t0IMZ_73whOMOPCeJq1Gdjfp4kbf4-r7", modified: "2026-12-13", project: "autocad", proposal: true, approved: true },
-  { id: MENTOR_SHEET, name: "E&E Team's Detailed Speakers File", ext: "sheet", parent: "1MQBp3dHZzn0lfHh8oRHP6oiLZJTTuYFy", modified: "2026-12-13", link: true },
+  { id: MENTOR_SHEET, name: "E&E Team's Detailed Speakers File", ext: "sheet", parent: "1xzEFNgYSfjlQms1mWdDRPMYcOthiBg1m", modified: "2026-12-13", link: true },
   { id: "1AJbpwsOw1sGUna0dhIHzFn4NnChbV_koD6Wxn0ilJRU", name: "Attendance Tracker of Sample Workshop", ext: "sheet", parent: "1XPoE-S4U7a44LQ5e_Wop3Klcg2sqRiuH", modified: "2026-12-13", project: "sample", sample: true },
 ];
 
@@ -167,7 +145,7 @@ const TRELLO_BOARD_URL = "";
 /* ---------- NOTICES — the bell shows a badge until each person opens it. "to" limits a notice to named people. ---------- */
 const HUB_NOTICES = [
   { id: "n-drive-workspaces", at: Date.parse("2026-12-14T16:40:00+04:00"), kind: "custom", title: "New Drive structure + PR, HR and Operations pages",
-    body: "Our Drive now has nine numbered folders, one per kind of work (projects, PR, HR, attendance, mentors, partners, finance, meetings, archive). The menu has three new pages for them. In the Mentor Network, tap a name or the blue \"in\" to open their profile; LinkedIn opens beside the hub.", link: "#pr" },
+    body: "Our Drive now has four numbered folders, one per kind of work: projects, PR & media, HR & recruitment, attendance & certificates. The menu has a page for each new one. In the Mentor Network, tap a name or the blue \"in\" to open their profile; LinkedIn opens beside the hub.", link: "#pr" },
   { id: "n-v3-mentors-look", at: Date.parse("2026-12-14T19:30:00+04:00"), kind: "custom", title: "New Mentor Network and a fresh look",
     body: "The Mentor Network now works like the IMechE hub: a live map of our five networks, a page per project with a shortlist and a line-up, and statuses the whole team can update. Every section has a new header, cards stand out more, and the menu hides at the left edge until you move the mouse there.", link: "#mentors" },
   { id: "n-autocad-approved", at: Date.parse("2026-12-13T21:55:00+04:00"), kind: "custom", title: "AutoCAD Basics Workshop is approved 🎉",

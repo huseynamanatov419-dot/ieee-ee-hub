@@ -104,7 +104,6 @@ function skySVG(o = {}) {
     <defs><radialGradient id="skyglow${P ? "p" : ""}"><stop offset="0" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <circle cx="${cx}" cy="${cy}" r="190" fill="url(#skyglow${P ? "p" : ""})"/>
     ${hubs.map(h => `<line class="sp ${dim(h.id) ? "dim" : ""}" x1="${cx}" y1="${cy}" x2="${h.x}" y2="${h.y}"/>`).join("")}
-    ${extra.map(([p, h]) => `<line class="xl ${mUi2.hub && mUi2.hub !== h.id && mUi2.hub !== p.h ? "dim" : ""}" x1="${p.x}" y1="${p.y}" x2="${h.x}" y2="${h.y}"/>`).join("")}
     ${MENTORS.map((m, i) => { const p = pos[m.id]; if (!p) return ""; const h = hubs.find(x => x.id === p.h), st = mStatus(m), big = m.scouts.length;
       return `<g class="nd ${dim(p.h) && !m.scouts.includes(mUi2.hub) ? "dim" : ""} st-${st}" data-mdot="${esc(m.id)}" style="animation-delay:${(i % 30) * 16}ms" tabindex="0" role="button" aria-label="${esc(m.name)}, ${MSTAT[st][0]}, picked by ${big}">
         <line x1="${h.x}" y1="${h.y}" x2="${p.x}" y2="${p.y}"/>${st === "accepted" || st === "future" || big > 2 ? `<circle class="halo" cx="${p.x}" cy="${p.y}" r="${9 + big * 2.5}" fill="${st === "accepted" || st === "future" ? SCOL[st] : "var(--accent)"}"/>` : ""}
@@ -203,7 +202,7 @@ function mRow(m, opt = {}) {
     <span class="mr-n"><button class="mr-nb" data-mprof="${esc(m.id)}" title="Open ${esc(m.name)}'s profile">${esc(m.name)}</button><small>${esc(m.field || m.topics || "")}</small></span>
     <span class="mr-t">${tags.join("")}${m.scouts.length > 1 ? `<span class="grp" title="Picked by ${m.scouts.map(s => esc(TEAM.find(t => t.id === s)?.name || s)).join(", ")}">×${m.scouts.length}</span>` : ""}</span>
     <span class="mr-s">${ed ? `<select data-mset="${esc(m.id)}" aria-label="Status of ${esc(m.name)}">${M_ORDER.map(k => `<option value="${k}" ${st === k ? "selected" : ""}>${MSTAT[k][0]}</option>`).join("")}</select>` : mPill(m)}</span>
-    <span class="mr-a"><button class="ib in ${m.url ? "" : "off"}" data-mprof="${esc(m.id)}" aria-label="Profile of ${esc(m.name)}" title="${m.url ? "Profile and LinkedIn" : "Profile (no LinkedIn link in the sheet)"}">in</button>${m.notes.length ? `<button class="ib" data-mnote aria-label="Teammates' notes" title="Teammates' notes">💬<b>${m.notes.length}</b></button>` : ""}${opt.round && ed ? `<button class="ib pin ${pinned ? "on" : ""}" data-pin="${esc(opt.round)}|${esc(m.id)}" title="${pinned ? "Remove from" : "Add to"} this project's shortlist" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>` : ""}</span>
+    <span class="mr-a"><button class="ib in ${m.url ? "" : "off"}" data-liquick="${esc(m.id)}" aria-label="LinkedIn of ${esc(m.name)}" title="${m.url ? "Open the LinkedIn page in the middle of the screen" : "No LinkedIn link in the sheet yet"}">in</button>${m.notes.length ? `<button class="ib" data-mnote aria-label="Teammates' notes" title="Teammates' notes">💬<b>${m.notes.length}</b></button>` : ""}${opt.round && ed ? `<button class="ib pin ${pinned ? "on" : ""}" data-pin="${esc(opt.round)}|${esc(m.id)}" title="${pinned ? "Remove from" : "Add to"} this project's shortlist" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>` : ""}</span>
     <div class="mr-notes"><p class="mr-nh">Picked by ${m.scouts.map(s => `${pav(TEAM.find(t => t.id === s)?.name || s)}${esc(TEAM.find(t => t.id === s)?.name.split(" ")[0] || s)}`).join(" · ")}</p>
       ${m.notes.map(n => `<p><b>${esc((TEAM.find(t => t.id === n.by)?.name || n.by).split(" ")[0])}:</b> ${esc(n.t)}</p>`).join("")}${m.topics ? `<p><b>Topics:</b> ${esc(m.topics)}</p>` : ""}
       ${projFits(m).length ? `<p>${projFits(m).slice(0, 3).map(p => `<button class="tag hl" data-go="#mentors/${p.id}">Fits · ${esc(p.title)}</button>`).join(" ")}</p>` : ""}</div>
@@ -286,7 +285,7 @@ function renderMentorIndex() {
           <div><span>Response rate</span><b>${S.contacted ? Math.round(S.responded / S.contacted * 100) + "%" : "—"}</b></div>
           <div><span>Projects with a shortlist</span><b>${served}<small> / ${MROUNDS.length}</small></b></div>
         </div>
-        <p class="note">Tap a teammate on the map to open their network below, tap any dot to jump to that person, and tap Energy &amp; Electronics in the middle to show everyone again. Bigger dots were picked by more teammates. Use + and − to zoom, or ⤢ for full screen.</p>
+        <p class="note">Tap a teammate on the map to open their network below, tap any dot to jump to that person, and tap Energy &amp; Electronics in the middle to show everyone again. Bigger dots were picked by more teammates; a dot sits with whoever found that person first. Use + and − to zoom, or ⤢ for full screen.</p>
         ${mUi2.hub ? `<button class="btn ghost sm" data-hubclear>Show everyone</button>` : ""}
       </div>
       <div class="mn-sky" id="mn-sky" data-skyroot="card"><div class="sky-tools">${skyTools(false)}</div><div class="sky-stage">${skySVG()}</div>${skyLegend()}</div>
@@ -375,7 +374,7 @@ $("mentor-view").addEventListener("click", e => {
   const dot = e.target.closest("[data-mdot]"); if (dot) return jumpTo(dot.dataset.mdot);
   const tn = e.target.closest("[data-tnet]"); if (tn) { mUi2.open[tn.dataset.tnet] = !tn.closest(".mnet").classList.contains("open"); return renderMGrid(); }
   const all = e.target.closest("[data-allnets]"); if (all) { const v = all.dataset.allnets === "1", pre = mRoute ? mRoute + "-" : ""; SCOUT_IDS().forEach(id => (mUi2.open[pre + id] = v)); return renderMGrid(); }
-  const rt = e.target.closest("[data-rtab]"); if (rt) { mUi2.tab[mRoute] = rt.dataset.rtab; renderRound(mRoute); $("mv-body").scrollTop = 0; return; }
+  const rt = e.target.closest("[data-rtab]"); if (rt) { mUi2.tab[mRoute] = rt.dataset.rtab; renderRound(mRoute); scrollTo(0, 0); return; }
   const pf = e.target.closest("[data-mprof]"); if (pf) { mProfOpen(pf.dataset.mprof); return; }
   const nt = e.target.closest("[data-mnote]"); if (nt) { nt.closest(".mrow").classList.toggle("show"); return; }
   const pin = e.target.closest("[data-pin]"); if (pin) { const [p, id] = pin.dataset.pin.split("|"); mDo({ action: "pin", p, id }); return; }
@@ -407,14 +406,34 @@ window.addEventListener("resize", () => requestAnimationFrame(() => { if ($("mn-
 new MutationObserver(() => { if ($("mentor-view").hidden) skyMaxClose(true); }).observe($("mentor-view"), { attributes: true, attributeFilter: ["hidden"] });
 
 /* ---------- profile panel: everything the hub knows about one person, with LinkedIn one click away ---------- */
-const LI_W = 520;
 const liHandle = u => decodeURIComponent((u.match(/linkedin\.com\/in\/([^/?#]+)/) || [])[1] || "");
-function liOpen(u) {
-  /* LinkedIn forbids being shown inside other sites, so it opens in its own small window docked to the right, never a new tab */
-  const w = Math.min(LI_W, screen.availWidth - 200), h = screen.availHeight, l = (screen.availLeft || 0) + screen.availWidth - w;
-  const win = window.open(u, "ee-linkedin", `popup=yes,width=${w},height=${h},left=${l},top=${screen.availTop || 0}`);
-  if (win) { try { win.focus(); } catch (e) {} } else location.assign(u);
+let LI = null;
+function liOpen(u, name) {
+  /* LinkedIn refuses to be shown inside any other website, so the page itself opens in its own window,
+     centred over the hub; the hub dims behind it until that window is closed */
+  const aw = screen.availWidth, ah = screen.availHeight, w = Math.round(Math.min(1180, aw * .74)), h = Math.round(ah * .86);
+  const l = Math.round((screen.availLeft || 0) + (aw - w) / 2), t = Math.round((screen.availTop || 0) + (ah - h) / 2);
+  const win = window.open(u, "ee-linkedin", `popup=yes,width=${w},height=${h},left=${l},top=${t}`);
+  liShade(u, name, !!win); if (!win) return;
+  try { win.focus(); } catch (e) {}
+  clearInterval(LI?.t); LI = { win, t: setInterval(() => { if (!LI?.win || LI.win.closed) liDone(); }, 400) };
 }
+function liShade(u, name, ok) {
+  $("li-shade")?.remove();
+  const d = document.createElement("div"); d.id = "li-shade"; d.className = "li-shade";
+  d.innerHTML = `<div class="li-card" role="dialog" aria-modal="true"><span class="mp-in">in</span>
+    <b>${ok ? `${esc(name || "LinkedIn")} is open` : "Your browser blocked the window"}</b>
+    <p>${ok ? "The LinkedIn profile is open in its own window in the middle of the screen. Close it, or press the button below, to come back here." : "Allow pop-ups for this site once (the icon at the right of the address bar), then press View on LinkedIn again."}</p>
+    <div class="row">${ok ? `<button class="btn sm" data-lifocus>Show LinkedIn again</button>` : `<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">Open in a tab instead</a>`}<button class="btn ghost sm" data-lidone>Back to the hub</button></div></div>`;
+  document.body.appendChild(d);
+}
+function liDone() { clearInterval(LI?.t); try { LI?.win && !LI.win.closed && LI.win.close(); } catch (e) {} LI = null; $("li-shade")?.remove(); }
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-lidone]") || e.target.id === "li-shade") { liDone(); return; }
+  if (e.target.closest("[data-lifocus]")) { try { LI?.win?.focus(); } catch (x) {} return; }
+  const q = e.target.closest("[data-liquick]"); if (q) { const m = byId(q.dataset.liquick); if (m?.url) liOpen(m.url, m.name); else mProfOpen(q.dataset.liquick); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("li-shade")) { e.stopImmediatePropagation(); liDone(); } }, true);
 function mProfHTML(m) {
   const st = mStatus(m), ed = canEditM(), hist = MSRV.log.filter(l => l.id === m.id), fits = projFits(m), plan = Object.entries(MSRV.plan).filter(([, l]) => l.includes(m.id)).map(([p]) => MROUNDS.find(r => r.id === p)).filter(Boolean);
   return `<div class="mp-card" role="dialog" aria-modal="true" aria-labelledby="mp-n">
@@ -432,7 +451,7 @@ function mProfHTML(m) {
       <div class="mp-sec"><h5>What teammates wrote</h5>${m.notes.map(n => `<div class="mp-note">${pav(TEAM.find(t => t.id === n.by)?.name || n.by)}<p><b>${esc((TEAM.find(t => t.id === n.by)?.name || n.by).split(" ")[0])}</b>${esc(n.t)}</p></div>`).join("") || `<p class="note">No notes yet.</p>`}</div>
       ${fits.length ? `<div class="mp-sec"><h5>Fits these projects</h5><div class="tags">${fits.slice(0, 5).map(p => `<button class="tag hl" data-go="#mentors/${p.id}" data-mpclose>${esc(p.title)}${plan.some(r => r.id === p.id) ? " ★" : ""}</button>`).join("")}</div></div>` : ""}
       ${hist.length ? `<div class="mp-sec"><h5>History</h5>${hist.slice(0, 6).map(l => `<p class="note">${new Date(l.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(l.by.split(" ")[0])} ${l.pin ? (l.on ? "pinned for " : "unpinned from ") + esc(MROUNDS.find(r => r.id === l.pin)?.title || l.pin) : "→ " + MSTAT[l.st][0]}</p>`).join("")}</div>` : ""}
-      <p class="note mp-why">LinkedIn does not let other websites show its pages inside them, so "View on LinkedIn" opens the profile in a slim window beside the hub instead of a new tab. Keep both side by side while you read.</p>
+      <p class="note mp-why">LinkedIn does not let any other website show its pages inside it, so "View on LinkedIn" opens the profile in its own window in the middle of the screen, over the hub. Close it to come back.</p>
     </div></div>`;
 }
 function mProfOpen(id) {
@@ -444,7 +463,7 @@ function mProfClose() { const d = $("mprof"); if (!d) return; d.remove(); }
 document.addEventListener("click", e => {
   const d = $("mprof"); if (!d) return;
   if (e.target === d || e.target.closest("[data-mpclose]")) { mProfClose(); return; }
-  const o = e.target.closest("[data-liopen]"); if (o) { liOpen(o.dataset.liopen); return; }
+  const o = e.target.closest("[data-liopen]"); if (o) { liOpen(o.dataset.liopen, byId(d.dataset.mid)?.name); return; }
   const c = e.target.closest("[data-licopy]"); if (c) { navigator.clipboard?.writeText(c.dataset.licopy); c.textContent = "Copied ✓"; setTimeout(() => (c.textContent = "Copy link"), 1500); }
 });
 document.addEventListener("change", e => { const s = e.target.closest("#mprof [data-mset]"); if (!s) return; MSRV.status[s.dataset.mset] = s.value; mDo({ action: "status", id: s.dataset.mset, st: s.value }).then(() => { const d = $("mprof"); if (d) d.innerHTML = mProfHTML(byId(d.dataset.mid)); }); });

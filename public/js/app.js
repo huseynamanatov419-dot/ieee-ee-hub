@@ -404,9 +404,9 @@ const GUIDE = [
   ["#1f9d55", "proj", "Door check-in", "On event days the attendance page has a check-in screen for the laptop at the door.", "#projects/sample/attendance"],
   ["#20b25a", "ment", "Mentors", "The five teammates' networks on one map, a mentor search per project, and each person's profile with LinkedIn beside the hub.", "#mentors"],
   ["#f43f5e", "drive", "PR & Media", "Photos, videos, posters and posts: the PR workflow step by step, one folder per event.", "#pr"],
-  ["#14b8a6", "drive", "HR & Recruitment", "Application forms, responses in Excel, shortlists, interview schedules and results.", "#hr"],
-  ["#64748b", "drive", "Operations", "Attendance and certificates, mentors' paperwork, partners and venues, budgets, meeting minutes, archive.", "#ops"],
-  ["#8b5cf6", "drive", "Drive", "The team's Google Drive in nine numbered folders, browsable here with sheets you can edit inside the hub.", "#files"],
+  ["#14b8a6", "drive", "HR & Recruitment", "Application forms, responses in Excel, shortlists and interview schedules.", "#hr"],
+  ["#64748b", "drive", "Attendance & Certificates", "Door check-in and trackers, certificates per event and feedback surveys.", "#ops"],
+  ["#8b5cf6", "drive", "Drive", "The team's Google Drive in four numbered folders, browsable here with sheets you can edit inside the hub.", "#files"],
   ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next.", "#calendar"],
 ];
 function renderGuide() {
@@ -468,6 +468,7 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- router ---------- */
+let HOME_Y = 0;
 function route() {
   const [sec, sub, sub2] = location.hash.replace(/^#/, "").split("/");
   const view = VIEWS[sec];
@@ -483,7 +484,11 @@ function route() {
   else if (sec === "files") renderDrive(sub, sub2);
   else if (sec === "calendar") renderCal();
   else if (sec === "guide") renderGuide();
-  if (view && !(sec === "tasks" && sub)) $(view).querySelector(".pv-body").scrollTop = 0;
+  /* one scrollbar for everything: pages scroll with the browser window; home keeps its place */
+  const was = document.body.classList.contains("pv-open");
+  if (view && !was) HOME_Y = scrollY;
+  document.body.classList.toggle("pv-open", !!view);
+  if (view && !(sec === "tasks" && sub)) scrollTo(0, 0); else if (!view && was) requestAnimationFrame(() => scrollTo(0, HOME_Y));
 }
 function go(h) { if (!h) { history.pushState(null, "", location.pathname + location.search); route(); } else if (location.hash === h) route(); else location.hash = h; }
 /* desktop page mode: the bell and name chip float above the open page */
