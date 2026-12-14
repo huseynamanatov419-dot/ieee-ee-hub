@@ -23,7 +23,7 @@ function upRender() {
   const f = dFolder(UP.folder) || DFOLDERS[0];
   const opts = DFOLDERS.map(x => `<option value="${esc(x.key)}" ${x.key === UP.folder ? "selected" : ""}>${"  ".repeat(upDepth(x))}${esc(x.title)}</option>`).join("");
   let body;
-  if (!myCode()) body = `<div class="up-note warn"><b>Unlock editing first.</b> Type your personal code once on the <a href="#tasks" data-upclose>Tasks</a> page (the yellow bar) or open the hub with your personal link, then come back here.</div>`;
+  if (!myCode()) body = `<div class="up-note warn"><b>Pick your name first.</b> Choose who you are in the top right corner, then come back here.</div>`;
   else if (UP.ready === false) body = `<div class="up-note warn"><b>Drive upload is not switched on yet.</b> The team lead adds the Google keys once (Guide → Drive → “Add file”). Until then, open the folder in Drive and drop the files there.</div>${appBtn("drive", dFolderUrl(f.id), f.title)}`;
   else if (UP.ready === null) body = `<div class="up-note">Checking the connection…</div>`;
   else body = `<label class="up-drop" id="up-drop"><input type="file" id="up-file" multiple hidden><span class="up-big">${UP_IC}</span><b>Drop files here or tap to choose</b><small>Up to 500 MB each · they are added to <i>${esc(f.title)}</i></small></label>

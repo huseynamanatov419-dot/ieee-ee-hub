@@ -7,7 +7,7 @@
 //   GDRIVE_CLIENT_ID + GDRIVE_CLIENT_SECRET + GDRIVE_REFRESH_TOKEN   (uploads count against the owner's own Drive space)
 //   GDRIVE_SA                                                          (a service account's JSON key; the root folder must be shared with it)
 import crypto from "node:crypto";
-import { whoIs } from "./_team.js";
+import { whoIsOpen } from "./_team.js";
 
 const ROOT = "1xzEFNgYSfjlQms1mWdDRPMYcOthiBg1m";
 const BAD = /\.(exe|bat|cmd|com|msi|scr|ps1|vbs|jar|apk|dmg|pif|lnk|dll|sh)$/i;
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   try {
     const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const who = whoIs(b.code);
-    if (!who) return res.status(403).json({ error: "Unlock editing with your personal code first (Tasks page or the bell)." });
+    if (!who) return res.status(403).json({ error: "Pick your name first (top right), then you can add files." });
     let t;
     try { t = await token(); } catch (e) { if (e.nc) return res.status(200).json({ ready: false }); throw e; }
     if (b.action === "status") return res.status(200).json({ ready: true });
