@@ -10,6 +10,7 @@ const TEAM = [
   { id: "nilufer-s", tier: "member", name: "Nilufer Seferli", role: "Team Member", about: "", focus: [] },
   { id: "gulbahar", tier: "member", name: "Gulbahar Ahmedzade", role: "Team Member", about: "", focus: [] },
   { id: "salman", tier: "member", name: "Salman Hacıyev", role: "Team Member", about: "", focus: [] },
+  { id: "gulxanim", tier: "member", name: "Gülxanım", role: "Team Member", about: "Joined the team in December 2026.", focus: [] },
 ];
 const TIERS = { lead: { label: "Team Lead", color: "var(--lead)" }, member: { label: "Member", color: "var(--member)" } };
 const OWNER_NAME = "Hüseyn Amanatov";
@@ -20,7 +21,8 @@ const ME_LINKS = {
   "f7477fee4e41f8c0ff3e066ab35ebe5bb1e70e1f30a1bea4decfa1098ed04fc7": "Nilufer Cavadlı",
   "9eeafc48023631337f4db38341ad438818b803144e4bdd424e6a29488475b191": "Nilufer Seferli",
   "a4e8dfdf1069b55b6d83cd397c40243ec65f2bc450eccffdd08fccbc697a0193": "Gulbahar Ahmedzade",
-  "dd84e5842956ec9b203592e51dfe0f23135d709a42c4db754b2546fc1069ee10": "Salman Hacıyev"
+  "dd84e5842956ec9b203592e51dfe0f23135d709a42c4db754b2546fc1069ee10": "Salman Hacıyev",
+  "6039c4b5b8300721339a0a0aff0325da03d3c18a879f53bc4f8802d31bdefd9b": "Gülxanım"
 };
 
 /* ---------- BRANCH — the IEEE ASOIU leadership above our team (fill in when known) ---------- */
@@ -80,21 +82,21 @@ const PROJECTS = [
 
 /* ---------- CALENDAR — { date: "YYYY-MM-DD", time, kind: "session"|"meeting"|"deadline"|"event", title, note, proj } ---------- */
 const EVENTS = [
-  { date: "2026-09-13", time: "20:00", kind: "meeting", title: "SB first online meeting", note: "Google Meet" },
-  { date: "2026-09-18", time: "23:59", kind: "deadline", title: "Project descriptions due", note: "Sent to the IEEE ASOIU mailbox" },
-  { date: "2026-09-20", time: "14:30", kind: "meeting", title: "SB first in-person meeting", note: "UFAZ, Room 202" },
-  { date: "2026-10-10", time: "13:30–14:30", kind: "meeting", title: "E&E team meeting: Project Launch Prep review", note: "With Ayan" },
-  { date: "2026-10-15", time: "evening", kind: "meeting", title: "E&E team Google Meet: 6-month presentation", note: "Task split" },
-  { date: "2026-10-19", time: "20:00", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Deadline close" },
-  { date: "2026-10-21", time: "20:40", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Final run-through" },
-  { date: "2026-10-25", time: "11:00–14:30", kind: "meeting", title: "SB meeting: team challenges and presentations", note: "UFAZ, Room 202" },
-  { date: "2026-11-06", kind: "event", title: "Coca-Cola field trip", note: "Limited seats" },
-  { date: "2026-11-17", time: "23:59", kind: "deadline", title: "IEEE account confirmation due", note: "Full university name" },
-  { date: "2026-11-18", time: "13:05", kind: "meeting", title: "THIK applications in person", note: "Meet at the big fountain" },
-  { date: "2026-11-22", time: "23:59", kind: "deadline", title: "IEEE accounts form due" },
-  { date: "2026-11-23", time: "16:00", kind: "deadline", title: "Funds confirmation signature", note: "Room 453" },
-  { date: "2026-11-30", kind: "deadline", title: "PELS free student membership ends", note: "Promo code from Ayan" },
-  { date: "2026-12-13", time: "14:30–15:30", kind: "meeting", title: "E&E team meeting with IEEE ASOIU", note: "UFAZ, Room 301. Team lead confirmed" },
+  { proj: "chapter", date: "2026-09-13", time: "20:00", kind: "meeting", title: "SB first online meeting", note: "Google Meet" },
+  { proj: "chapter", date: "2026-09-18", time: "23:59", kind: "deadline", title: "Project descriptions due", note: "Sent to the IEEE ASOIU mailbox" },
+  { proj: "chapter", date: "2026-09-20", time: "14:30", kind: "meeting", title: "SB first in-person meeting", note: "UFAZ, Room 202" },
+  { proj: "team", date: "2026-10-10", time: "13:30–14:30", kind: "meeting", title: "E&E team meeting: Project Launch Prep review", note: "With Ayan" },
+  { proj: "team", date: "2026-10-15", time: "evening", kind: "meeting", title: "E&E team Google Meet: 6-month presentation", note: "Task split" },
+  { proj: "team", date: "2026-10-19", time: "20:00", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Deadline close" },
+  { proj: "team", date: "2026-10-21", time: "20:40", kind: "meeting", title: "E&E team Google Meet: presentation", note: "Final run-through" },
+  { proj: "chapter", date: "2026-10-25", time: "11:00–14:30", kind: "meeting", title: "SB meeting: team challenges and presentations", note: "UFAZ, Room 202" },
+  { proj: "chapter", date: "2026-11-06", kind: "event", title: "Coca-Cola field trip", note: "Limited seats" },
+  { proj: "chapter", date: "2026-11-17", time: "23:59", kind: "deadline", title: "IEEE account confirmation due", note: "Full university name" },
+  { proj: "chapter", date: "2026-11-18", time: "13:05", kind: "meeting", title: "THIK applications in person", note: "Meet at the big fountain" },
+  { proj: "chapter", date: "2026-11-22", time: "23:59", kind: "deadline", title: "IEEE accounts form due" },
+  { proj: "chapter", date: "2026-11-23", time: "16:00", kind: "deadline", title: "Funds confirmation signature", note: "Room 453" },
+  { proj: "chapter", date: "2026-11-30", kind: "deadline", title: "PELS free student membership ends", note: "Promo code from Ayan" },
+  { proj: "team", date: "2026-12-13", time: "14:30–15:30", kind: "meeting", title: "E&E team meeting with IEEE ASOIU", note: "UFAZ, Room 301. Team lead confirmed" },
 ];
 
 /* ---------- MENTORS — { name, field, url, status: "scouted"|"contacted"|"accepted"|"declined", tags } ---------- */

@@ -4,7 +4,8 @@ export const WRITERS = {
   "f7477fee4e41f8c0ff3e066ab35ebe5bb1e70e1f30a1bea4decfa1098ed04fc7": "Nilufer Cavadlı",
   "9eeafc48023631337f4db38341ad438818b803144e4bdd424e6a29488475b191": "Nilufer Seferli",
   "a4e8dfdf1069b55b6d83cd397c40243ec65f2bc450eccffdd08fccbc697a0193": "Gulbahar Ahmedzade",
-  "dd84e5842956ec9b203592e51dfe0f23135d709a42c4db754b2546fc1069ee10": "Salman Hacıyev"
+  "dd84e5842956ec9b203592e51dfe0f23135d709a42c4db754b2546fc1069ee10": "Salman Hacıyev",
+  "6039c4b5b8300721339a0a0aff0325da03d3c18a879f53bc4f8802d31bdefd9b": "Gülxanım"
 };
 export const OWNER = "Hüseyn Amanatov";
 export const TEAM = Object.values(WRITERS);
