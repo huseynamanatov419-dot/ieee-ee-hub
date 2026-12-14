@@ -54,24 +54,43 @@ export default async function handler(req, res) {
     }
     const e = await cfg();
     if (!e || !e.board) return res.status(200).json({ configured: false, step: e && !e.board ? "board" : "connect" });
+    if (req.method === "GET" && req.query.card) {
+      /* one card in full: checklists, comments, attachments (read-only, anyone) */
+      if (!/^[a-f0-9]{24}$/.test(req.query.card)) return res.status(400).json({ error: "card" });
+      const [c, checklists, comments, attachments] = await Promise.all([
+        t(e, "GET", `/cards/${req.query.card}`, { fields: "name,desc,idList,due,dueComplete,idMembers,idLabels,shortUrl,pos,badges" }),
+        t(e, "GET", `/cards/${req.query.card}/checklists`, { checkItem_fields: "name,state,pos" }),
+        t(e, "GET", `/cards/${req.query.card}/actions`, { filter: "commentCard", limit: 30 }),
+        t(e, "GET", `/cards/${req.query.card}/attachments`, { fields: "name,url,date" }),
+      ]);
+      return res.status(200).json({ ...c, checklists, comments: comments.map(a => ({ id: a.id, text: a.data?.text || "", by: a.memberCreator?.fullName || "", at: a.date })), attachments });
+    }
     if (req.method === "GET") return res.status(200).json(await board(e));
     if (req.method !== "POST") return res.status(405).json({ error: "method" });
     if (!who) return res.status(403).json({ error: "Open the hub with your personal link to edit tasks." });
     if (body.action === "boards") return res.status(200).json({ boards: await t(e, "GET", "/members/me/boards", { filter: "open", fields: "name,url" }) });
     switch (body.action) {
       case "create": {
-        const c = await t(e, "POST", "/cards", { idList: body.idList, name: String(body.name || "").slice(0, 300), desc: body.desc || "", due: body.due || null, pos: "bottom" });
+        const c = await t(e, "POST", "/cards", { idList: body.idList, name: String(body.name || "").slice(0, 300), desc: body.desc || "", due: body.due || null, pos: body.pos === "top" ? "top" : "bottom" });
         await t(e, "POST", `/cards/${c.id}/actions/comments`, { text: `Created by ${who} in the Energy Electronics Hub.` });
         break;
       }
       case "update": {
         const p = {};
-        ["name", "desc", "idList", "due", "dueComplete", "closed"].forEach(k => { if (k in body) p[k] = body[k] === "" && k === "due" ? "null" : body[k]; });
-        if (p.idList) p.pos = "bottom";
+        ["name", "desc", "idList", "due", "dueComplete", "closed", "pos"].forEach(k => { if (k in body) p[k] = body[k] === "" && k === "due" ? "null" : body[k]; });
+        if (p.idList && !("pos" in p)) p.pos = "bottom";
         await t(e, "PUT", `/cards/${body.id}`, p);
         break;
       }
       case "member": await t(e, body.on ? "POST" : "DELETE", body.on ? `/cards/${body.id}/idMembers` : `/cards/${body.id}/idMembers/${body.idMember}`, body.on ? { value: body.idMember } : {}); break;
+      case "label": await t(e, body.on ? "POST" : "DELETE", body.on ? `/cards/${body.id}/idLabels` : `/cards/${body.id}/idLabels/${body.idLabel}`, body.on ? { value: body.idLabel } : {}); break;
+      case "checklist": await t(e, "POST", `/cards/${body.id}/checklists`, { name: String(body.name || "Checklist").slice(0, 200) }); break;
+      case "check-add": await t(e, "POST", `/checklists/${body.idChecklist}/checkItems`, { name: String(body.name || "").slice(0, 300), pos: "bottom" }); break;
+      case "check": await t(e, "PUT", `/cards/${body.id}/checkItem/${body.idCheckItem}`, { state: body.done ? "complete" : "incomplete" }); break;
+      case "check-del": await t(e, "DELETE", `/cards/${body.id}/checkItem/${body.idCheckItem}`); break;
+      case "list-add": await t(e, "POST", "/lists", { name: String(body.name || "").slice(0, 120), idBoard: e.board, pos: "bottom" }); break;
+      case "list-rename": await t(e, "PUT", `/lists/${body.idList}`, { name: String(body.name || "").slice(0, 120) }); break;
+      case "list-archive": await t(e, "PUT", `/lists/${body.idList}/closed`, { value: true }); break;
       case "comment": await t(e, "POST", `/cards/${body.id}/actions/comments`, { text: String(body.text || "").slice(0, 2000) + `\n\n— ${who}, via the Energy Electronics Hub` }); break;
       default: return res.status(400).json({ error: "unknown action" });
     }

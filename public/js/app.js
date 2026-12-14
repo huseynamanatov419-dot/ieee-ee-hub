@@ -136,7 +136,7 @@ function attStats(P) {
     return { ...p, att, counted, pct, ok: pct >= P.rule };
   });
 }
-const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["original", "Original file"], ["mentors", "Mentor fits"], ["attendance", "Attendance"]].filter(([k]) => k !== "original" || p.file).filter(([k]) => k !== "mentors" || p.fit).map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
+const projTabs = (p, tab) => `<nav class="ptabs" aria-label="Project pages"><button class="back" data-go="#projects">‹ All projects</button>${[["", "Overview"], ["original", "Original file"], ["live", "Forms & media"], ["mentors", "Mentor fits"], ["attendance", "Attendance"]].filter(([k]) => k !== "original" || p.file).filter(([k]) => k !== "mentors" || p.fit).map(([k, t]) => `<button class="${k === tab ? "on" : ""}" data-go="#projects/${p.id}${k ? "/" + k : ""}">${t}</button>`).join("")}</nav>`;
 function renderProjects(id, tab = "") {
   const p = PROJECTS.find(x => x.id === id);
   $("pv-eb").textContent = p ? `Project · ${stageName(p.status)}${p.sample ? " · template" : ""}` : "Team · Projects";
@@ -147,6 +147,9 @@ function renderProjects(id, tab = "") {
     return;
   }
   if (tab === "attendance") { $("pv-body").innerHTML = projTabs(p, tab) + attendancePage(p); return; }
+  if (tab === "live") { const other = typeof EMB !== "undefined" ? EMB.list.filter(x => x.proj === p.id && x.sec !== "projects") : [];
+    $("pv-body").innerHTML = projTabs(p, tab) + `<div class="pv-sec"><h4><span>Live inside the hub</span><span class="legend2">forms you can fill in, slides, posters, reports and posts for this project</span></h4>${typeof embBlock === "function" ? embBlock("projects", p.id, { openN: 2 }) : ""}</div>
+      ${other.length ? `<div class="pv-sec"><h4><span>From the PR, HR and attendance pages</span></h4><div class="emb-wrap">${other.map((x, i) => embCard(x, i < 1)).join("")}</div></div>` : ""}`; return; }
   if (tab === "original") { $("pv-body").innerHTML = projTabs(p, tab) + `<div class="pv-sec"><div class="dpdf"><iframe src="/d/${p.file}.pdf" title="${esc(p.title)}"></iframe></div><p class="note" style="margin-top:8px">The proposal as submitted (PDF copy). <a class="lnk" href="https://drive.google.com/file/d/${p.file}/view" target="_blank" rel="noopener">Open the original in Drive ↗</a></p></div>`; return; }
   if (tab === "mentors") { const f = fitsFor(p, 20); $("pv-body").innerHTML = projTabs(p, tab) + `<div class="pv-sec"><h4><span>Mentors who fit this project · ${f.length}</span><span class="legend2">matched on ${esc((p.fit || []).slice(0, 6).join(", "))}…</span></h4>${f.length ? `<div class="mlist">${f.map((m, i) => mentorRow(m, { open: i < 2 })).join("")}</div>` : `<div class="empty"><span>No one in the network matches yet.</span></div>`}</div>`; return; }
   const l = leadOf(p), si = STAGES.findIndex(s => s[0] === p.status), A = attOf(p.id), st = A ? attStats(A) : [];
@@ -280,47 +283,60 @@ function renderDrive(sub, id) {
       <p class="note" style="margin-top:8px"><a class="lnk" href="${dFolderUrl(F.id)}" target="_blank" rel="noopener">Open in Google Drive ↗</a></p></div>`;
 }
 
-/* ---------- Tasks: the team's Trello board, read live and changed from here (through /api/trello) ---------- */
-const TK = { data: null, err: "", busy: false, open: null, adding: null, mine: false, t: 0 };
+/* ---------- Tasks: the team's Trello board, read live and fully managed from here (through /api/trello) ----------
+   Everything Trello does day to day works here: add cards (Enter keeps adding), drag cards to reorder or move them,
+   tick a card done, open a card in a centred window to edit title, description, labels, people, due date,
+   checklists and comments, and add, rename or archive lists. Editing needs the person's code once on a device:
+   type it in the bar at the top (or open the personal link) and this browser remembers it. */
+const TK = { data: null, err: "", busy: false, open: null, adding: null, mine: false, q: "", lbl: "", det: {}, lmenu: null, ledit: null, newList: false, unlockErr: "" };
 const myCode = () => { try { return localStorage.getItem("ee-code") || ""; } catch (e) { return ""; } };
 const LBL = { green: "#4bce97", yellow: "#e2b203", orange: "#faa53d", red: "#f87462", purple: "#9f8fef", blue: "#579dff", sky: "#6cc3e0", lime: "#94c748", pink: "#e774bb", black: "#8590a2" };
+const tkEditing = () => document.activeElement?.closest?.(".tk-modal, .tk-add, .tk-lform, .tk-unlock");
 async function tkLoad(quiet) {
-  if (!quiet) { TK.err = ""; }
+  if (!quiet) TK.err = "";
   try { const r = await fetch("/api/trello", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); TK.data = await r.json(); TK.err = ""; }
   catch (e) { TK.err = "Could not reach Trello right now."; }
-  if (location.hash.startsWith("#tasks") && !document.activeElement?.closest(".tk-drawer, .tk-add")) renderTasks(location.hash.split("/")[1]); renderTaskHome(); if (typeof sxRefresh === "function") sxRefresh("task-view");
+  if (location.hash.startsWith("#tasks") && !tkEditing() && !TK.drag) renderTasks(location.hash.split("/")[1]); renderTaskHome(); if (typeof sxRefresh === "function") sxRefresh("task-view");
 }
-async function tkDo(payload) {
-  if (!myCode()) { alert("Open the hub with your personal link (?me=…) once on this device to edit tasks."); return; }
-  TK.busy = true; renderTasks(TK.open);
+async function tkCardLoad(id) {
+  try { const r = await fetch("/api/trello?card=" + id, { cache: "no-store" }); if (r.ok) TK.det[id] = await r.json(); } catch (e) {}
+  if (TK.open === id && !tkEditing()) renderTasks(id);
+}
+async function tkDo(payload, opt = {}) {
+  if (!myCode()) { TK.err = "Unlock editing first: type your personal code in the bar above."; renderTasks(TK.open); return; }
+  TK.busy = true; if (!opt.quiet) renderTasks(TK.open);
   try {
     const r = await fetch("/api/trello", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); TK.data = j; TK.err = "";
   } catch (e) { TK.err = String(e.message || e); }
-  TK.busy = false; renderTasks(TK.open); renderTaskHome();
+  TK.busy = false; if (opt.card) await tkCardLoad(opt.card); if (!tkEditing() || opt.force) renderTasks(TK.open); renderTaskHome();
 }
 const tkMembers = c => (c.idMembers || []).map(id => TK.data.members.find(m => m.id === id)).filter(Boolean);
-const tkIsMine = c => ME && tkMembers(c).some(m => m.fullName.toLowerCase().includes(ME.split(" ")[0].toLowerCase()));
-const tkDue = c => { if (!c.due) return ""; const d = new Date(c.due), late = !c.dueComplete && d < new Date(), soon = !late && !c.dueComplete && d - new Date() < 2 * 864e5;
+const tkLabels = c => (c.idLabels || []).map(id => TK.data.labels.find(l => l.id === id)).filter(Boolean);
+const tkIsMine = c => ME && tkMembers(c).some(m => m.fullName.toLowerCase().includes(ME.split(" ")[0].toLowerCase().replace("ü", "u")) || m.fullName.toLowerCase().includes(ME.split(" ")[0].toLowerCase()));
+const tkLate = c => c.due && !c.dueComplete && new Date(c.due) < new Date();
+const tkDue = c => { if (!c.due) return ""; const d = new Date(c.due), late = tkLate(c), soon = !late && !c.dueComplete && d - new Date() < 2 * 864e5;
   return `<span class="due ${c.dueComplete ? "done" : late ? "late" : soon ? "soon" : ""}">${c.dueComplete ? "✓ " : "⏰ "}${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>`; };
+const tkShown = c => (!TK.mine || tkIsMine(c)) && (!TK.lbl || (c.idLabels || []).includes(TK.lbl)) && (!TK.q || (c.name + " " + (c.desc || "")).toLowerCase().includes(TK.q.toLowerCase()));
 function tkCard(c) {
-  const labels = (c.idLabels || []).map(id => TK.data.labels.find(l => l.id === id)).filter(Boolean);
-  const late = c.due && !c.dueComplete && new Date(c.due) < new Date();
-  return `<button class="tk-card ${c.dueComplete ? "is-done" : ""} ${late ? "late" : ""}" style="${labels[0] ? `--tkc:${LBL[labels[0].color] || "#8590a2"}` : ""}" data-go="#tasks/${c.id}" draggable="true" data-card="${c.id}">
-    ${labels.length ? `<span class="tk-lbls">${labels.map(l => `<i style="background:${LBL[l.color] || "#8590a2"}" title="${esc(l.name)}"></i>`).join("")}</span>` : ""}
-    <b>${esc(c.name)}</b><span class="tk-meta">${tkDue(c)}${c.badges?.comments ? `<span>💬 ${c.badges.comments}</span>` : ""}${c.badges?.checkItems ? `<span>☑ ${c.badges.checkItemsChecked}/${c.badges.checkItems}</span>` : ""}<span class="tk-avs">${tkMembers(c).map(m => pav(m.fullName)).join("")}</span></span></button>`;
+  const labels = tkLabels(c), b = c.badges || {};
+  return `<div class="tk-card ${c.dueComplete ? "is-done" : ""} ${tkLate(c) ? "late" : ""}" style="${labels[0] ? `--tkc:${LBL[labels[0].color] || "#8590a2"}` : ""}" draggable="${myCode() ? "true" : "false"}" data-card="${c.id}" data-open="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
+    ${myCode() ? `<button class="tk-done ${c.dueComplete ? "on" : ""}" data-tkdone="${c.id}" title="${c.dueComplete ? "Mark not done" : "Mark done"}" aria-label="Done">✓</button>` : ""}
+    ${labels.length ? `<span class="tk-lbls">${labels.map(l => `<i style="background:${LBL[l.color] || "#8590a2"}">${esc(l.name)}</i>`).join("")}</span>` : ""}
+    <b>${esc(c.name)}</b>
+    <span class="tk-meta">${tkDue(c)}${c.desc ? `<span title="Has a description">≡</span>` : ""}${b.checkItems ? `<span class="${b.checkItemsChecked === b.checkItems ? "ok" : ""}">☑ ${b.checkItemsChecked}/${b.checkItems}</span>` : ""}${b.comments ? `<span>💬 ${b.comments}</span>` : ""}${b.attachments ? `<span>📎 ${b.attachments}</span>` : ""}<span class="tk-avs">${tkMembers(c).map(m => pav(m.fullName)).join("")}</span></span></div>`;
 }
 function renderTaskHome() {
   const el = $("task-home"); if (!el) return; const D = TK.data;
   if (!D) { el.innerHTML = `<div class="empty"><span>Loading the Trello board…</span></div>`; return; }
   if (!D.configured) { el.innerHTML = `<div class="empty"><b>Trello is not connected yet</b><span>Once the board is linked, every card shows here and changes made in the hub go straight to Trello.</span></div>`; return; }
-  const cards = D.cards, late = cards.filter(c => c.due && !c.dueComplete && new Date(c.due) < new Date()).length;
+  const cards = D.cards, late = cards.filter(tkLate).length;
   el.innerHTML = `<div class="at-top">${D.lists.slice(0, 4).map(l => `<button class="at-kpi" data-go="#tasks"><div class="k">${esc(l.name)}</div><div class="v">${cards.filter(c => c.idList === l.id).length}</div></button>`).join("")}<div class="at-kpi ${late ? "hl" : ""}"><div class="k">Overdue</div><div class="v">${late}</div></div></div>`;
 }
 /* one-time connection, done by the team lead inside the hub: no settings anywhere else */
 let TKC = { boards: null, err: "" };
 function tkConnectHtml(D) {
-  if (ME === OWNER_NAME && !myCode()) return `<div class="pv-sec"><div class="empty"><b>Open your personal link once on this browser</b><span>This browser knows your name but not your personal link, so it cannot connect Trello yet. Open the link with <code>?me=…</code> from your saved list, and the connect form appears here.</span></div></div>`;
+  if (ME === OWNER_NAME && !myCode()) return `<div class="pv-sec">${tkUnlockHtml()}</div>`;
   if (ME !== OWNER_NAME || !myCode()) return `<div class="pv-sec"><div class="empty"><b>Trello is not connected yet</b><span>${esc(OWNER_NAME.split(" ")[0])} connects the team board once from this page. After that everyone sees the board here; nobody else has to set anything up.</span></div></div>`;
   if (TKC.boards || D.step === "board") return `<div class="pv-sec"><h4><span>Step 3 of 3 · Pick the team board</span></h4>${TKC.boards ? `<div class="ee-grid">${TKC.boards.map(b => `<button class="pj" data-tkpick="${b.id}"><h3>${esc(b.name)}</h3><p>${esc(b.url.replace("https://", ""))}</p></button>`).join("")}</div>` : `<button class="btn" data-tkboards>Show my Trello boards</button>`}${TKC.err ? `<p class="note" style="color:#c2410c">${esc(TKC.err)}</p>` : ""}</div>`;
   return `<div class="pv-sec"><h4><span>Connect the team's Trello board · once, about 2 minutes</span></h4>
@@ -339,50 +355,148 @@ async function tkConnect(payload) {
   catch (e) { TKC.err = String(e.message || e); }
   renderTasks(TK.open);
 }
+/* editing is unlocked per device with the person's own code (the part after ?me= in their personal link) */
+function tkUnlockHtml() {
+  return `<form class="tk-unlock" data-tkunlock><span class="tk-lock">🔒</span><span class="tk-ut"><b>View only on this device</b><small>Type your personal code once (the part after <code>?me=</code> in your link) and this browser can add, move and edit cards.</small></span>
+    <input name="code" type="password" placeholder="Personal code" autocomplete="off" required><button class="btn sm" type="submit">Unlock editing</button>${TK.unlockErr ? `<span class="tk-uerr">${esc(TK.unlockErr)}</span>` : ""}</form>`;
+}
+async function tkUnlock(code) {
+  const n = crypto.subtle ? ME_LINKS[await sha256(code.trim())] : null;
+  if (!n) { TK.unlockErr = "That code doesn't match anyone on the team."; renderTasks(TK.open); return; }
+  try { localStorage.setItem("ee-code", code.trim()); localStorage.removeItem("ee-guest"); } catch (e) {}
+  TK.unlockErr = ""; setMe(n); renderTop(); renderTasks(TK.open);
+}
+function tkModal(c) {
+  const D = TK.data, d = TK.det[c.id], ed = !!myCode(), list = D.lists.find(l => l.id === c.idList);
+  const cl = d?.checklists || [], all = cl.reduce((a, x) => a + x.checkItems.length, 0), done = cl.reduce((a, x) => a + x.checkItems.filter(i => i.state === "complete").length, 0);
+  return `<div class="tk-modal" data-tkclose><div class="tk-mcard" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
+    <div class="tk-mhead" style="${tkLabels(c)[0] ? `--tkc:${LBL[tkLabels(c)[0].color]}` : ""}">
+      <div class="eyebrow">in list <b>${esc(list?.name || "")}</b>${c.dueComplete ? ` · <span class="due done">✓ done</span>` : tkLate(c) ? ` · <span class="due late">overdue</span>` : ""}</div>
+      ${ed ? `<textarea class="tk-mtitle" data-tkf="name" rows="1">${esc(c.name)}</textarea>` : `<h3>${esc(c.name)}</h3>`}
+      <button class="x" data-tkclosebtn aria-label="Close">✕</button></div>
+    <div class="tk-mbody"><div class="tk-mmain">
+      <div class="tk-mrow"><div><h5>Labels</h5><div class="tk-chips">${D.labels.filter(l => l.name || (c.idLabels || []).includes(l.id)).map(l => `<button class="tk-lchip ${(c.idLabels || []).includes(l.id) ? "on" : ""}" style="--lc:${LBL[l.color] || "#8590a2"}" ${ed ? `data-tklabel="${l.id}"` : "disabled"}>${esc(l.name || l.color)}</button>`).join("") || `<span class="note">No labels on this board</span>`}</div></div>
+        <div><h5>Members</h5><div class="tk-who">${D.members.map(m => `<button type="button" class="${(c.idMembers || []).includes(m.id) ? "on" : ""}" ${ed ? `data-tkmem="${m.id}"` : "disabled"}>${pav(m.fullName)}${esc(m.fullName.split(" ")[0])}</button>`).join("")}</div></div>
+        <div><h5>Due date</h5><div class="tk-duef"><input type="date" data-tkf="due" value="${c.due ? c.due.slice(0, 10) : ""}" ${ed ? "" : "disabled"}><label class="fl chk"><input type="checkbox" data-tkf="dueComplete" ${c.dueComplete ? "checked" : ""} ${ed ? "" : "disabled"}> Done</label></div></div></div>
+      <div class="tk-msec"><h5>Description</h5>${ed ? `<textarea class="tk-mdesc" data-tkf="desc" rows="4" placeholder="Add more detail: what, why, links…">${esc(c.desc || "")}</textarea><p class="note">Saved to Trello when you click outside the box.</p>` : `<p>${esc(c.desc || "No description.")}</p>`}</div>
+      <div class="tk-msec"><h5>Checklists ${all ? `<span class="note">${done}/${all}</span>` : ""}</h5>
+        ${!d ? `<p class="note">Loading…</p>` : cl.map(x => { const n = x.checkItems.length, k = x.checkItems.filter(i => i.state === "complete").length; return `<div class="tk-cl"><div class="tk-clh"><b>${esc(x.name)}</b><span class="note">${k}/${n}</span></div><span class="tk-prog"><i style="width:${n ? k / n * 100 : 0}%"></i></span>
+          ${x.checkItems.sort((a, b) => a.pos - b.pos).map(i => `<label class="tk-ci ${i.state === "complete" ? "on" : ""}"><input type="checkbox" ${i.state === "complete" ? "checked" : ""} ${ed ? `data-tkcheck="${i.id}"` : "disabled"}><span>${esc(i.name)}</span>${ed ? `<button class="tk-cix" data-tkcheckdel="${i.id}" title="Delete item">✕</button>` : ""}</label>`).join("")}
+          ${ed ? `<form class="tk-add tk-cadd" data-tkcheckadd="${x.id}"><input name="name" placeholder="Add an item" autocomplete="off" required></form>` : ""}</div>`; }).join("")}
+        ${ed ? `<form class="tk-add tk-cladd" data-tkchecklist><input name="name" placeholder="New checklist name" autocomplete="off" required><button class="btn ghost sm" type="submit">+ Checklist</button></form>` : ""}</div>
+      <div class="tk-msec"><h5>Comments</h5>${ed ? `<form class="tk-com" data-comment="${c.id}"><textarea name="text" rows="2" placeholder="Write a comment (posted in Trello with your name)"></textarea><button class="btn sm" type="submit">Comment</button></form>` : ""}
+        ${(d?.comments || []).map(x => `<div class="tk-cmt">${pav(x.by)}<div><b>${esc(x.by)}</b><small>${new Date(x.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small><p>${esc(x.text)}</p></div></div>`).join("") || (d ? `<p class="note">No comments yet.</p>` : "")}</div>
+    </div><aside class="tk-mside"><h5>Actions</h5>
+      ${ed ? `<label class="fl">Move to<select data-tkf="idList">${D.lists.map(l => `<option value="${l.id}" ${l.id === c.idList ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+        <button class="btn sm ${c.dueComplete ? "ghost" : ""}" data-tkdone="${c.id}">${c.dueComplete ? "Mark not done" : "✓ Mark done"}</button>
+        <button class="btn ghost sm" data-tkarchive="${c.id}">Archive card</button>` : tkUnlockHtml()}
+      <a class="btn ghost sm" href="${esc(c.shortUrl)}" target="_blank" rel="noopener">Open in Trello ↗</a>
+      ${(d?.attachments || []).length ? `<h5 style="margin-top:12px">Attachments</h5>${d.attachments.map(a => `<a class="lnk" href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join("")}` : ""}
+      ${TK.busy ? `<p class="note">Saving to Trello…</p>` : ""}</aside></div></div></div>`;
+}
 function renderTasks(cardId) {
   TK.open = cardId || null;
   const D = TK.data, body = $("tk-body"); if (!body) return;
   if (!D) { body.innerHTML = `<div class="pv-sec"><div class="empty"><span>Loading the Trello board…</span></div></div>`; return; }
   if (!D.configured) { body.innerHTML = tkConnectHtml(D); return; }
-  const lists = D.lists, cards = D.cards.filter(c => !TK.mine || tkIsMine(c));
-  const c = D.cards.find(x => x.id === cardId);
-  body.innerHTML = `<div class="pv-sec tk-bar"><div class="seg"><button class="${TK.mine ? "" : "on"}" data-tkmine="0">Whole team</button><button class="${TK.mine ? "on" : ""}" data-tkmine="1">My tasks</button></div>
-      <span class="note">${TK.busy ? "Saving to Trello…" : TK.err ? `<b style="color:#c2410c">${esc(TK.err)}</b>` : `Live from Trello · updated ${new Date(D.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}${myCode() ? "" : " · view only on this device (open your personal link to edit)"}</span>
+  const lists = D.lists, ed = !!myCode(), c = D.cards.find(x => x.id === cardId);
+  if (c && !TK.det[c.id]) tkCardLoad(c.id);
+  const usedL = D.labels.filter(l => D.cards.some(x => (x.idLabels || []).includes(l.id)));
+  body.innerHTML = `${ed ? "" : `<div class="pv-sec">${tkUnlockHtml()}</div>`}
+    <div class="pv-sec tk-bar"><div class="seg"><button class="${TK.mine ? "" : "on"}" data-tkmine="0">Whole team</button><button class="${TK.mine ? "on" : ""}" data-tkmine="1">My cards</button></div>
+      <label class="search"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="tk-q" placeholder="Search cards" value="${esc(TK.q)}"></label>
+      ${usedL.length ? `<span class="tk-chips">${usedL.map(l => `<button class="tk-lchip sm ${TK.lbl === l.id ? "on" : ""}" style="--lc:${LBL[l.color] || "#8590a2"}" data-tklf="${l.id}">${esc(l.name || l.color)}</button>`).join("")}</span>` : ""}
+      <span class="note">${TK.busy ? "Saving to Trello…" : TK.err ? `<b style="color:#c2410c">${esc(TK.err)}</b>` : `Live · ${new Date(D.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${ed ? " · drag cards to move them" : ""}`}</span>
       <a class="btn ghost sm" href="${esc(D.board.url)}" target="_blank" rel="noopener">Open in Trello ↗</a></div>
-    <div class="tk-board">${lists.map(l => `<section class="tk-col" data-list="${l.id}"><header><b>${esc(l.name)}</b><span>${cards.filter(x => x.idList === l.id).length}</span></header>
-      <div class="tk-cards">${cards.filter(x => x.idList === l.id).sort((a, b) => a.pos - b.pos).map(tkCard).join("")}</div>
-      ${TK.adding === l.id ? `<form class="tk-add" data-addlist="${l.id}"><textarea name="name" rows="2" placeholder="What needs doing?" required></textarea><input name="due" type="date" aria-label="Due date"><div><button class="btn sm" type="submit">Add to Trello</button><button class="btn ghost sm" type="button" data-tkadd="">Cancel</button></div></form>`
-        : `<button class="tk-new" data-tkadd="${l.id}">+ Add a task</button>`}</section>`).join("")}</div>
-    ${c ? `<div class="tk-drawer"><button class="x" data-go="#tasks" aria-label="Close task">✕</button><div class="eyebrow">${esc(lists.find(l => l.id === c.idList)?.name || "")}</div>
-      <form class="tk-edit" data-edit="${c.id}"><input name="name" value="${esc(c.name)}" aria-label="Task title"><textarea name="desc" rows="6" placeholder="Description" aria-label="Description">${esc(c.desc)}</textarea>
-        <label class="fl">Column<select name="idList">${lists.map(l => `<option value="${l.id}" ${l.id === c.idList ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
-        <label class="fl">Due date<input name="due" type="date" value="${c.due ? c.due.slice(0, 10) : ""}"></label>
-        <label class="fl chk"><input name="dueComplete" type="checkbox" ${c.dueComplete ? "checked" : ""}> Done</label>
-        <div class="fl">People<div class="tk-who">${D.members.map(m => `<button type="button" class="${(c.idMembers || []).includes(m.id) ? "on" : ""}" data-tkmem="${m.id}">${pav(m.fullName)}${esc(m.fullName.split(" ")[0])}</button>`).join("")}</div></div>
-        <div class="row"><button class="btn sm" type="submit">Save to Trello</button><a class="btn ghost sm" href="${esc(c.shortUrl)}" target="_blank" rel="noopener">Open card ↗</a><button class="btn ghost sm" type="button" data-tkarchive="${c.id}">Archive</button></div></form>
-      <form class="tk-com" data-comment="${c.id}"><textarea name="text" rows="2" placeholder="Write a comment (added in Trello with your name)"></textarea><button class="btn ghost sm" type="submit">Comment</button></form></div>` : ""}`;
+    <div class="tk-board">${lists.map(l => { const cs = D.cards.filter(x => x.idList === l.id).sort((a, b) => a.pos - b.pos), shown = cs.filter(tkShown);
+      return `<section class="tk-col" data-list="${l.id}"><header>${TK.ledit === l.id ? `<form class="tk-lform" data-lrename="${l.id}"><input name="name" value="${esc(l.name)}" required></form>` : `<b ${ed ? `data-ledit="${l.id}" title="Double-click to rename"` : ""}>${esc(l.name)}</b>`}<span>${shown.length}${shown.length !== cs.length ? "/" + cs.length : ""}</span>
+          ${ed ? `<button class="tk-lm" data-lmenu="${l.id}" aria-label="List actions">⋯</button>` : ""}
+          ${TK.lmenu === l.id ? `<div class="tk-lpop"><button data-ledit2="${l.id}">Rename list</button><button data-tkadd="${l.id}">Add a card</button><button data-larchive="${l.id}" class="danger">Archive list</button></div>` : ""}</header>
+        <div class="tk-cards" data-drop="${l.id}">${shown.map(tkCard).join("")}</div>
+        ${TK.adding === l.id ? `<form class="tk-add" data-addlist="${l.id}"><textarea name="name" rows="2" placeholder="Card title · Enter adds, Esc closes" required></textarea><input name="due" type="date" aria-label="Due date"><div><button class="btn sm" type="submit">Add card</button><button class="btn ghost sm" type="button" data-tkadd="">Cancel</button></div></form>`
+          : ed ? `<button class="tk-new" data-tkadd="${l.id}">+ Add a card</button>` : ""}</section>`; }).join("")}
+      ${ed ? `<section class="tk-col tk-newcol">${TK.newList ? `<form class="tk-lform" data-listadd><input name="name" placeholder="List name" required><div class="row"><button class="btn sm" type="submit">Add list</button><button class="btn ghost sm" type="button" data-newlist="0">Cancel</button></div></form>` : `<button class="tk-new" data-newlist="1">+ Add another list</button>`}</section>` : ""}</div>
+`;
+  /* the card window lives on the page itself, above everything */
+  let mr = $("tk-mroot"); if (!mr) { mr = document.createElement("div"); mr.id = "tk-mroot"; document.body.appendChild(mr); }
+  mr.innerHTML = c && location.hash.startsWith("#tasks") ? tkModal(c) : "";
+  document.body.classList.toggle("tk-modal-open", !!c);
+  if (TK.adding) body.querySelector(`[data-addlist="${TK.adding}"] textarea`)?.focus();
+  if (TK.ledit) { const i = body.querySelector("[data-lrename] input"); i?.focus(); i?.select(); }
+  mr.querySelectorAll(".tk-mtitle").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; });
+}
+/* local change first (the board answers instantly), then Trello */
+function tkLocal(id, patch) { const c = TK.data.cards.find(x => x.id === id); if (c) Object.assign(c, patch); }
+function tkSave(id, k, v) {
+  const c = TK.data.cards.find(x => x.id === id); if (!c) return;
+  const val = k === "due" ? (v ? v + "T12:00:00+04:00" : "") : v;
+  if ((k === "due" ? (c.due || "").slice(0, 10) : c[k]) === (k === "due" ? v : v)) return;
+  tkLocal(id, { [k]: k === "due" ? (v ? val : null) : v }); renderTasks(TK.open);
+  tkDo({ action: "update", id, [k]: val }, { quiet: true });
 }
 document.addEventListener("click", e => {
+  if (!e.target.closest("#task-view") && !e.target.closest(".tk-modal")) return;
   const pk = e.target.closest("[data-tkpick]"); if (pk) { tkConnect({ action: "pick", board: pk.dataset.tkpick }); return; }
   if (e.target.closest("[data-tkboards]")) { tkConnect({ action: "connect-list" }); return; }
+  if (e.target.matches("[data-tkclose]") || e.target.closest("[data-tkclosebtn]")) { go("#tasks"); return; }
+  const dn = e.target.closest("[data-tkdone]"); if (dn) { e.stopPropagation(); const c = TK.data.cards.find(x => x.id === dn.dataset.tkdone); tkLocal(c.id, { dueComplete: !c.dueComplete }); renderTasks(TK.open); tkDo({ action: "update", id: c.id, dueComplete: c.dueComplete }, { quiet: true }); return; }
   const m = e.target.closest("[data-tkmine]"); if (m) { TK.mine = m.dataset.tkmine === "1"; renderTasks(TK.open); return; }
-  const a = e.target.closest("[data-tkadd]"); if (a) { TK.adding = a.dataset.tkadd || null; renderTasks(TK.open); $("tk-body").querySelector(".tk-add textarea")?.focus(); return; }
-  const mem = e.target.closest("[data-tkmem]"); if (mem) { const c = TK.data.cards.find(x => x.id === TK.open); tkDo({ action: "member", id: c.id, idMember: mem.dataset.tkmem, on: !mem.classList.contains("on") }); return; }
-  const ar = e.target.closest("[data-tkarchive]"); if (ar && confirm("Archive this card in Trello? It can be restored from Trello's archive.")) { tkDo({ action: "update", id: ar.dataset.tkarchive, closed: true }); go("#tasks"); }
+  const lf = e.target.closest("[data-tklf]"); if (lf) { TK.lbl = TK.lbl === lf.dataset.tklf ? "" : lf.dataset.tklf; renderTasks(TK.open); return; }
+  const lm = e.target.closest("[data-lmenu]"); if (lm) { TK.lmenu = TK.lmenu === lm.dataset.lmenu ? null : lm.dataset.lmenu; renderTasks(TK.open); return; }
+  const le = e.target.closest("[data-ledit2]"); if (le) { TK.ledit = le.dataset.ledit2; TK.lmenu = null; renderTasks(TK.open); return; }
+  const la = e.target.closest("[data-larchive]"); if (la) { TK.lmenu = null; if (confirm("Archive this list in Trello? Its cards go with it; both can be restored from Trello's archive.")) tkDo({ action: "list-archive", idList: la.dataset.larchive }); else renderTasks(TK.open); return; }
+  const nl = e.target.closest("[data-newlist]"); if (nl) { TK.newList = nl.dataset.newlist === "1"; renderTasks(TK.open); document.querySelector("[data-listadd] input")?.focus(); return; }
+  const a = e.target.closest("[data-tkadd]"); if (a) { TK.adding = a.dataset.tkadd || null; TK.lmenu = null; renderTasks(TK.open); return; }
+  const mem = e.target.closest("[data-tkmem]"); if (mem) { const c = TK.data.cards.find(x => x.id === TK.open), on = !mem.classList.contains("on"); tkLocal(c.id, { idMembers: on ? [...c.idMembers, mem.dataset.tkmem] : c.idMembers.filter(x => x !== mem.dataset.tkmem) }); renderTasks(TK.open); tkDo({ action: "member", id: c.id, idMember: mem.dataset.tkmem, on }, { quiet: true }); return; }
+  const lb = e.target.closest("[data-tklabel]"); if (lb) { const c = TK.data.cards.find(x => x.id === TK.open), on = !lb.classList.contains("on"); tkLocal(c.id, { idLabels: on ? [...(c.idLabels || []), lb.dataset.tklabel] : c.idLabels.filter(x => x !== lb.dataset.tklabel) }); renderTasks(TK.open); tkDo({ action: "label", id: c.id, idLabel: lb.dataset.tklabel, on }, { quiet: true }); return; }
+  const ck = e.target.closest("[data-tkcheck]"); if (ck) { const id = TK.open, it = TK.det[id]?.checklists.flatMap(x => x.checkItems).find(i => i.id === ck.dataset.tkcheck); if (it) it.state = ck.checked ? "complete" : "incomplete"; tkDo({ action: "check", id, idCheckItem: ck.dataset.tkcheck, done: ck.checked }, { quiet: true, card: id, force: true }); return; }
+  const cd = e.target.closest("[data-tkcheckdel]"); if (cd) { e.preventDefault(); tkDo({ action: "check-del", id: TK.open, idCheckItem: cd.dataset.tkcheckdel }, { quiet: true, card: TK.open, force: true }); return; }
+  const ar = e.target.closest("[data-tkarchive]"); if (ar && confirm("Archive this card in Trello? It can be restored from Trello's archive.")) { tkDo({ action: "update", id: ar.dataset.tkarchive, closed: true }); go("#tasks"); return; }
+  if (!e.target.closest(".tk-lpop, [data-lmenu]") && TK.lmenu) { TK.lmenu = null; renderTasks(TK.open); }
+  const op = e.target.closest("[data-open]"); if (op && !e.target.closest("button, a, input")) go("#tasks/" + op.dataset.open);
 });
+document.addEventListener("dblclick", e => { const l = e.target.closest("[data-ledit]"); if (l) { TK.ledit = l.dataset.ledit; renderTasks(TK.open); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.querySelector(".tk-modal")) { e.stopImmediatePropagation(); go("#tasks"); return; }
+  if (e.key === "Escape" && (TK.adding || TK.ledit || TK.newList)) { e.stopImmediatePropagation(); TK.adding = TK.ledit = null; TK.newList = false; renderTasks(TK.open); return; }
+  if (e.key === "Enter" && !e.shiftKey && e.target.matches?.("[data-addlist] textarea, .tk-mtitle")) { e.preventDefault(); e.target.matches(".tk-mtitle") ? e.target.blur() : e.target.form.requestSubmit(); return; }
+  if (e.key === "Enter" && e.target.matches?.("[data-open]")) go("#tasks/" + e.target.dataset.open);
+}, true);
+document.addEventListener("input", e => { if (e.target.id === "tk-q") { TK.q = e.target.value; const p = e.target.selectionStart; renderTasks(TK.open); const q = $("tk-q"); q.focus(); q.setSelectionRange(p, p); } });
+document.addEventListener("change", e => { const f = e.target.closest(".tk-modal [data-tkf]"); if (!f || f.matches("textarea")) return; tkSave(TK.open, f.dataset.tkf, f.type === "checkbox" ? f.checked : f.value); });
+document.addEventListener("focusout", e => { const f = e.target.closest?.(".tk-modal textarea[data-tkf]"); if (f) setTimeout(() => tkSave(TK.open, f.dataset.tkf, f.value.trim()), 0); });
 document.addEventListener("submit", e => {
   const f = e.target, d = Object.fromEntries(new FormData(f));
+  if (f.dataset.tkunlock !== undefined) { e.preventDefault(); tkUnlock(d.code); return; }
   if (f.dataset.tkconnect !== undefined) { e.preventDefault(); tkConnect({ action: "connect", key: d.key, token: d.token }); return; }
-  if (f.dataset.addlist) { e.preventDefault(); TK.adding = null; tkDo({ action: "create", idList: f.dataset.addlist, name: d.name.trim(), due: d.due ? d.due + "T12:00:00+04:00" : null }); }
-  else if (f.dataset.edit) { e.preventDefault(); tkDo({ action: "update", id: f.dataset.edit, name: d.name.trim(), desc: d.desc, idList: d.idList, due: d.due ? d.due + "T12:00:00+04:00" : "", dueComplete: !!d.dueComplete }); }
-  else if (f.dataset.comment) { e.preventDefault(); if (d.text.trim()) tkDo({ action: "comment", id: f.dataset.comment, text: d.text.trim() }); }
+  if (f.dataset.addlist) { e.preventDefault(); const name = d.name.trim(); if (!name) return; const id = "tmp" + Date.now(); TK.data.cards.push({ id, idList: f.dataset.addlist, name, pos: 1e12, idMembers: [], idLabels: [], badges: {}, due: d.due || null }); tkDo({ action: "create", idList: f.dataset.addlist, name, due: d.due ? d.due + "T12:00:00+04:00" : null }, { quiet: true }); renderTasks(TK.open); return; }
+  if (f.dataset.lrename) { e.preventDefault(); const l = TK.data.lists.find(x => x.id === f.dataset.lrename); TK.ledit = null; if (d.name.trim() && d.name.trim() !== l.name) { l.name = d.name.trim(); tkDo({ action: "list-rename", idList: l.id, name: l.name }); } else renderTasks(TK.open); return; }
+  if (f.dataset.listadd !== undefined) { e.preventDefault(); TK.newList = false; tkDo({ action: "list-add", name: d.name.trim() }); return; }
+  if (f.dataset.tkcheckadd) { e.preventDefault(); tkDo({ action: "check-add", idChecklist: f.dataset.tkcheckadd, name: d.name.trim() }, { quiet: true, card: TK.open, force: true }); return; }
+  if (f.dataset.tkchecklist !== undefined) { e.preventDefault(); tkDo({ action: "checklist", id: TK.open, name: d.name.trim() }, { quiet: true, card: TK.open, force: true }); return; }
+  if (f.dataset.comment) { e.preventDefault(); if (d.text.trim()) tkDo({ action: "comment", id: f.dataset.comment, text: d.text.trim() }, { quiet: true, card: f.dataset.comment, force: true }); }
 });
-/* drag a card to another column */
-document.addEventListener("dragstart", e => { const c = e.target.closest?.("[data-card]"); if (c) e.dataTransfer.setData("text/card", c.dataset.card); });
-document.addEventListener("dragover", e => { const col = e.target.closest?.(".tk-col"); if (col) { e.preventDefault(); col.classList.add("over"); } });
-document.addEventListener("dragleave", e => e.target.closest?.(".tk-col")?.classList.remove("over"));
-document.addEventListener("drop", e => { const col = e.target.closest?.(".tk-col"); if (!col) return; e.preventDefault(); col.classList.remove("over");
-  const id = e.dataTransfer.getData("text/card"), c = TK.data?.cards.find(x => x.id === id); if (c && c.idList !== col.dataset.list) { c.idList = col.dataset.list; renderTasks(TK.open); tkDo({ action: "update", id, idList: col.dataset.list }); } });
+/* drag a card: reorder inside a list or move it to another, with a gap showing where it lands */
+const tkPh = document.createElement("div"); tkPh.className = "tk-ph";
+document.addEventListener("dragstart", e => { const c = e.target.closest?.("[data-card]"); if (!c || !myCode()) return; TK.drag = c.dataset.card; e.dataTransfer.setData("text/card", c.dataset.card); e.dataTransfer.effectAllowed = "move"; requestAnimationFrame(() => c.classList.add("dragging")); });
+document.addEventListener("dragend", () => { TK.drag = null; tkPh.remove(); document.querySelectorAll(".dragging, .tk-col.over").forEach(x => x.classList.remove("dragging", "over")); });
+document.addEventListener("dragover", e => {
+  if (!TK.drag) return; const zone = e.target.closest?.(".tk-col")?.querySelector(".tk-cards"); if (!zone) return; e.preventDefault();
+  document.querySelectorAll(".tk-col.over").forEach(x => x !== zone.parentElement && x.classList.remove("over")); zone.parentElement.classList.add("over");
+  const after = [...zone.querySelectorAll("[data-card]:not(.dragging)")].find(x => e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2);
+  after ? zone.insertBefore(tkPh, after) : zone.appendChild(tkPh);
+});
+document.addEventListener("drop", e => {
+  if (!TK.drag) return; const zone = e.target.closest?.(".tk-col")?.querySelector(".tk-cards"); if (!zone) return; e.preventDefault();
+  const id = TK.drag, list = zone.dataset.drop, c = TK.data.cards.find(x => x.id === id);
+  const sib = [...zone.children].filter(x => x === tkPh || (x.dataset.card && x.dataset.card !== id)), i = sib.indexOf(tkPh);
+  const card = x => TK.data.cards.find(y => y.id === x?.dataset?.card), prev = card(sib[i - 1]), next = card(sib[i + 1]);
+  const pos = prev && next ? (prev.pos + next.pos) / 2 : prev ? prev.pos + 65536 : next ? next.pos / 2 : 65536;
+  TK.drag = null; tkPh.remove();
+  if (c.idList === list && Math.abs(c.pos - pos) < 1e-6) return renderTasks(TK.open);
+  tkLocal(id, { idList: list, pos }); renderTasks(TK.open);
+  tkDo({ action: "update", id, idList: list, pos }, { quiet: true });
+});
 /* Trello → hub: refresh every 30 s while the page is open, and when the tab comes back */
 setInterval(() => { if (!document.hidden && !TK.busy) tkLoad(true); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tkLoad(true); });
@@ -394,7 +508,8 @@ function renderCal() {
   $("cv-body").innerHTML = `<div class="pv-sec"><div class="cal2-nav"><button class="x" data-cal="-1" aria-label="Previous month">‹</button><h3>${calMonth.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3><button class="x" data-cal="1" aria-label="Next month">›</button></div>
     <div class="cal2">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(w => `<div class="wd">${w}</div>`).join("")}
     ${cells.slice(0, Math.ceil((first + days) / 7) * 7).map(d => `<div class="d ${d.getMonth() !== mo ? "out" : ""} ${d.toDateString() === today ? "today" : ""}">${d.getDate()}${EVENTS.filter(e => e.date === iso(d)).map(e => `<span class="ev" title="${esc(e.title)}">${esc(e.title)}</span>`).join("")}</div>`).join("")}</div></div>
-    <div class="pv-sec"><h4><span>Coming up</span></h4>${nextEvents(8)}</div>`;
+    <div class="pv-sec"><h4><span>Coming up</span></h4>${nextEvents(8)}</div>
+    <div class="pv-sec"><h4><span>Google Calendar</span><span class="legend2">the team's shared calendar, live</span></h4>${typeof embBlock === "function" ? embBlock("calendar", "", { openN: 1 }) : ""}</div>`;
 }
 const GUIDE = [
   ["#00629b", "team", "Home", "Greeting, the team at a glance and a card for every section. The bell shows news; a blue badge means something new.", ""],
@@ -479,6 +594,7 @@ function route() {
   else if (sec === "projects") { renderProjects(sub, sub2 || ""); if (sub && ATTENDANCE[sub] && !CI.data[sub]) ciLoad(sub).then(() => location.hash.startsWith("#projects/" + sub) && renderProjects(sub, sub2 || "")); }
   else if (sec === "checkin") { renderCheckin(sub); ciLoad(sub).then(() => location.hash.startsWith("#checkin") && renderCheckin(sub)); }
   else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
+  if (sec !== "tasks" && $("tk-mroot")) { $("tk-mroot").innerHTML = ""; document.body.classList.remove("tk-modal-open"); }
   else if (sec === "mentors" && typeof renderMentors === "function") renderMentors(sub || "");
   else if (typeof WS !== "undefined" && WS[sec]) renderWS(sec);
   else if (sec === "files") renderDrive(sub, sub2);

@@ -144,6 +144,8 @@ const TRELLO_BOARD_URL = "";
 
 /* ---------- NOTICES — the bell shows a badge until each person opens it. "to" limits a notice to named people. ---------- */
 const HUB_NOTICES = [
+  { id: "n-tasks-embeds", at: Date.parse("2026-12-14T17:30:00+04:00"), kind: "custom", title: "Tasks now work like Trello, and links can live inside the hub",
+    body: "Type your personal code once in the yellow bar on Tasks and you can add, drag, tick off and archive cards, open a card to edit labels, people, dates, checklists and comments, and add or rename lists. On PR, HR, Attendance, Calendar and every project page, \"+ Pin a link here\" shows Google Forms, Docs, Slides, Looker Studio, YouTube, Canva and LinkedIn posts right inside the hub.", link: "#tasks" },
   { id: "n-drive-workspaces", at: Date.parse("2026-12-14T16:40:00+04:00"), kind: "custom", title: "New Drive structure + PR, HR and Operations pages",
     body: "Our Drive now has four numbered folders, one per kind of work: projects, PR & media, HR & recruitment, attendance & certificates. The menu has a page for each new one. In the Mentor Network, tap a name or the blue \"in\" to open their profile; LinkedIn opens beside the hub.", link: "#pr" },
   { id: "n-v3-mentors-look", at: Date.parse("2026-12-14T19:30:00+04:00"), kind: "custom", title: "New Mentor Network and a fresh look",

@@ -79,6 +79,11 @@ function sxChips(id) { try { return SX[id].chips().map(([k, v, hot], i) => `<spa
 function sxBuild() {
   Object.entries(SX).forEach(([id, s]) => {
     const v = $(id), h = v?.querySelector(".sheet-h"); if (!h || h.classList.contains("sx")) return;
+    /* a tidy circuit along the bottom edge instead of the random traces: three runs, a few pads, slow pulses */
+    h.querySelector(".fx-circ")?.remove();
+    const R = [["M0 150 H300 L322 172 H820 L842 150 H1400", 13], ["M0 186 H520 L540 166 H1060 L1080 186 H1400", 17], ["M140 124 H420 L440 104 H560", 9]];
+    h.insertAdjacentHTML("afterbegin", `<svg class="fx-circ sx-circ" viewBox="0 0 1400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${R.map(([d, t], i) => `<path class="fx-tr" d="${d}"/><path class="fx-pulse" style="animation-duration:${t}s;animation-delay:-${i * 4}s" d="${d}"/>`).join("")}
+      ${[[300, 150], [842, 150], [520, 186], [1080, 186], [560, 104]].map(([x, y]) => `<circle class="fx-pad" cx="${x}" cy="${y}" r="3.4"/>`).join("")}</svg>`);
     h.classList.add("sx"); h.style.setProperty("--sc", s.c); v.querySelector(".sheet").style.setProperty("--sc-top", s.c);
     h.insertAdjacentHTML("afterbegin", `<div class="sx-bg" aria-hidden="true"><i class="sx-blob b1"></i><i class="sx-blob b2"></i><i class="sx-blob b3"></i><i class="sx-grid"></i><i class="sx-spot"></i></div>`);
     h.insertAdjacentHTML("beforeend", `<div class="sx-art" aria-hidden="true"><svg viewBox="0 0 420 150">${SX_ART[s.k]}</svg></div>`);

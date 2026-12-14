@@ -27,12 +27,13 @@ function wsTile(f, i) {
   return `<div class="ws-tile" style="--i:${i || 0}"><button class="ws-tb" data-go="#files/${f.key}"><span class="ws-ic">📁</span><span><b>${esc(f.title)}</b><small>${esc(f.blurb)}</small></span><span class="ws-n">${n ? `${n} item${n === 1 ? "" : "s"}` : "empty"}</span></button>
     <a class="ws-dr" href="${dFolderUrl(f.id)}" target="_blank" rel="noopener" title="Open in Google Drive">Drive ↗</a></div>`;
 }
-function wsPerProject(w) {
+function wsPerProject(w, sec) {
   const P = PROJECTS.filter(p => !p.sample).sort((a, b) => STAGES.findIndex(s => s[0] === b.status) - STAGES.findIndex(s => s[0] === a.status));
   return `<div class="pv-sec"><h4><span>By project</span><span class="legend2">each event keeps the same folder name in every section</span></h4>
     ${P.map(p => { const mine = DFOLDERS.filter(f => f.proj === p.id && w.per.some(k => f.parent === dFolder(k)?.id)), key = w.view + p.id, open = wsUi.open[key] ?? mine.length > 0;
       return `<details class="ws-proj" ${open ? "open" : ""} data-wsp="${key}"><summary><span class="st ${p.status}">${stageName(p.status)}</span><b>${esc(p.title)}</b><span class="tag">${mine.length ? mine.length + " folder" + (mine.length > 1 ? "s" : "") : "no folder yet"}</span><svg class="ic chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <div class="ws-pb">${mine.length ? `<div class="ws-grid">${mine.map(wsTile).join("")}</div>` : `<p class="note">Nothing here yet. When this project gets a date, create ${w.perHint} and it appears here.</p>`}
+        <div class="ws-pb">${mine.length ? `<div class="ws-grid">${mine.map(wsTile).join("")}</div>` : `<p class="note">No Drive folder yet. When this project gets a date, create ${w.perHint} and it appears here.</p>`}
+        ${typeof embBlock === "function" ? embBlock(sec, p.id, { openN: 0, quiet: true }) : ""}
         <p class="note"><a class="lnk" data-go="#projects/${p.id}">Project page ›</a></p></div></details>`; }).join("")}</div>`;
 }
 function renderWS(sec) {
@@ -48,8 +49,9 @@ function renderWS(sec) {
       ${k === "att" ? `<p class="note" style="margin:-4px 0 10px">The door check-in and each project's attendance tracker live on the project pages: <a class="lnk" data-go="#projects">Projects ›</a></p>` : ""}
       <div class="ws-grid">${dKids(g.id).map(wsTile).join("") || wsTile(g)}</div></div>`; }).join("");
   }
+  html += `<div class="pv-sec"><h4><span>Live inside the hub</span><span class="legend2">forms you fill in here, posts, reels, posters and reports</span></h4>${typeof embBlock === "function" ? embBlock(sec, "", { openN: 1 }) : ""}</div>`;
   if (sec === "ops") html += `<div class="pv-sec"><p class="note">The door check-in screen and each project's live tracker are on the project pages: <a class="lnk" data-go="#projects/sample/attendance">see the sample tracker ›</a></p></div>`;
-  html += wsPerProject(w);
+  html += wsPerProject(w, sec);
   html += `<div class="pv-sec"><p class="note">How the whole Drive is organised: <a class="lnk" href="https://docs.google.com/document/d/${DRIVE_GUIDE}/edit" target="_blank" rel="noopener">00 · Start here ↗</a> · or browse it in the hub: <a class="lnk" data-go="#files">Team Drive ›</a></p></div>`;
   el.innerHTML = html;
 }
