@@ -68,7 +68,7 @@ export default async function handler(req, res) {
       }, onUploadCompleted: async () => {} });
       return res.status(200).json(out);
     }
-    const who = whoIs(b.code);
+    const who = whoIsOpen(b.code, b.who);
     if (!who) return res.status(403).json({ error: "Pick your name first (top right), then you can add files." });
     const e = process.env, driveOn = !!((e.GDRIVE_CLIENT_ID && e.GDRIVE_CLIENT_SECRET && e.GDRIVE_REFRESH_TOKEN) || e.GDRIVE_SA), blobOn = !!e.BLOB_READ_WRITE_TOKEN;
     if (b.action === "status") return res.status(200).json({ ready: driveOn || blobOn, mode: driveOn ? "drive" : blobOn ? "blob" : "" });
