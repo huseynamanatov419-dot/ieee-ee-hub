@@ -357,10 +357,12 @@ async function tkConnect(payload) {
 }
 /* editing is unlocked per device with the person's own code (the part after ?me= in their personal link) */
 function tkUnlockHtml() {
-  return `<form class="tk-unlock" data-tkunlock><span class="tk-lock">🔒</span><span class="tk-ut"><b>View only on this device</b><small>Type your personal code once (the part after <code>?me=</code> in your link) and this browser can add, move and edit cards.</small></span>
-    <input name="code" type="password" placeholder="Personal code" autocomplete="off" required><button class="btn sm" type="submit">Unlock editing</button>${TK.unlockErr ? `<span class="tk-uerr">${esc(TK.unlockErr)}</span>` : ""}</form>`;
+  return `<form class="tk-unlock" data-tkunlock><span class="tk-lock">🔒</span><span class="tk-ut"><b>View only on this device</b><small>Paste your whole personal link here (the one that ends in <code>?me=…</code>), or just the code, once. This browser can then add, move and edit cards.</small></span>
+    <input name="code" type="text" placeholder="Paste your personal link or code" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="btn sm" type="submit">Unlock editing</button>${TK.unlockErr ? `<span class="tk-uerr">${esc(TK.unlockErr)}</span>` : ""}</form>`;
 }
+const codeFrom = s => { s = String(s || "").trim(); const m = s.match(/[?&]me=([^&#\s]+)/); return m ? decodeURIComponent(m[1]) : s; };
 async function tkUnlock(code) {
+  code = codeFrom(code);
   const n = crypto.subtle ? ME_LINKS[await sha256(code.trim())] : null;
   if (!n) { TK.unlockErr = "That code doesn't match anyone on the team."; renderTasks(TK.open); return; }
   try { localStorage.setItem("ee-code", code.trim()); localStorage.removeItem("ee-guest"); } catch (e) {}
