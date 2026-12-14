@@ -17,7 +17,8 @@ const RSTATE = { done: ["Completed", "ok"], running: ["Running", "ok"], approved
 const MSRV = { status: {}, plan: {}, log: [], loaded: false, busy: false, err: "" };
 const mStatus = m => MSRV.status[m.id] || m.status || "scouted";
 const mPill = m => { const [t, cls] = MSTAT[mStatus(m)]; return `<span class="pill ${cls}">${t}</span>`; };
-const byId = id => MENTORS.find(m => m.id === id);
+let MNEW = [];
+const byId = id => MENTORS.find(m => m.id === id) || MNEW.find(m => m.id === id);
 const SCOUT_IDS = () => TEAM.filter(t => MENTORS.some(m => m.scouts.includes(t.id))).sort((a, b) => MENTORS.filter(m => m.scouts.includes(b.id)).length - MENTORS.filter(m => m.scouts.includes(a.id)).length).map(t => t.id);
 const mSort = (a, b) => MSTAT[mStatus(b)][2] - MSTAT[mStatus(a)][2] || b.scouts.length - a.scouts.length || a.name.localeCompare(b.name);
 const canEditM = () => canEdit();
@@ -31,10 +32,12 @@ let mRoute = null;
 /* mentors added from the hub (stored in Redis) join the built-in list */
 function mMerge() {
   for (let i = MENTORS.length - 1; i >= 0; i--) if (MENTORS[i].extra) MENTORS.splice(i, 1);
+  MNEW = [];
   (MSRV.extra || []).forEach(x => { if (MENTORS.some(m => m.id === x.id)) return;
-    const contact = [x.email && "e-mail " + x.email, x.phone && "phone " + x.phone, x.city && "based in " + x.city].filter(Boolean).join(" · ");
-    MENTORS.push({ id: x.id, name: x.name, field: [x.title, x.company].filter(Boolean).join(" · "), url: x.url || "", topics: [x.topics, x.langs && "Languages: " + x.langs, x.format && "Format: " + x.format].filter(Boolean).join(" · "),
-      notes: [x.note, contact && "Contact: " + contact].filter(Boolean).map(t => ({ by: (x.scouts || [])[0] || "huseyn", t })), scouts: x.scouts && x.scouts.length ? x.scouts : ["huseyn"], extra: true }); });
+    const o = { id: x.id, name: x.name, field: "", url: x.url || "", topics: "", notes: x.note ? [{ by: (x.scouts || [])[0] || "huseyn", t: x.note }] : [],
+      scouts: x.scouts && x.scouts.length ? x.scouts : ["huseyn"], extra: true, at: x.at, addedBy: x.by };
+    // only approved people join the main list, map and counts; the rest wait in "New mentors"
+    (x.approved === false ? MNEW : MENTORS).push(o); });
 }
 async function mLoad() {
   try { const r = await fetch("/api/mentors", { cache: "no-store" }); if (!r.ok) throw 0; Object.assign(MSRV, await r.json(), { loaded: true }); mMerge(); } catch (e) { MSRV.loaded = true; }
@@ -283,7 +286,7 @@ function renderMentorIndex() {
   const S = mStats(), plan = matchPlan();
   const tagCount = MTAGS.map(([t]) => [t, MENTORS.filter(m => mTags(m).includes(t)).length]).filter(x => x[1]), tmax = Math.max(...tagCount.map(x => x[1]));
   const live = MROUNDS.filter(LIVE_R), rest = MROUNDS.filter(r => !LIVE_R(r)), served = MROUNDS.filter(r => (MSRV.plan[r.id] || []).length || poolOf(r).some(m => ["accepted", "future"].includes(mStatus(m)))).length;
-  $("mv-body").innerHTML = `
+  $("mv-body").innerHTML = `${MNEW.length ? `<button class="nm-bar" data-go="#mentors/new" type="button"><b>New mentors · ${MNEW.length}</b><span>waiting for the team lead before they join the main list</span><i>›</i></button>` : `<button class="nm-bar quiet" data-go="#mentors/new" type="button"><b>New mentors</b><span>newly added people wait here</span><i>›</i></button>`}
     <div class="pv-sec mn-hero">
       <div class="mn-l">
         <div class="eyebrow">The network so far</div>
@@ -360,10 +363,10 @@ function renderRound(id) {
   $("mv-body").innerHTML = rTabs(r, tab) + head + body;
 }
 function renderMentors(sub) {
-  if (sub !== undefined) mRoute = sub && MROUNDS.some(r => r.id === sub) ? sub : null;
-  mRoute ? renderRound(mRoute) : renderMentorIndex();
-  $("mv-h").textContent = mRoute ? MROUNDS.find(r => r.id === mRoute)?.title || "Mentor Network" : "Mentor Network";
-  $("mentor-view").querySelector(".sheet-h .eyebrow").textContent = mRoute ? "Mentor Network · Project" : "Team · Network";
+  if (sub !== undefined) mRoute = sub === "new" ? "new" : sub && MROUNDS.some(r => r.id === sub) ? sub : null;
+  mRoute === "new" ? renderNewMentors() : mRoute ? renderRound(mRoute) : renderMentorIndex();
+  $("mv-h").textContent = mRoute === "new" ? "New mentors" : mRoute ? MROUNDS.find(r => r.id === mRoute)?.title || "Mentor Network" : "Mentor Network";
+  $("mentor-view").querySelector(".sheet-h .eyebrow").textContent = mRoute === "new" ? "Mentor Network · Waiting list" : mRoute ? "Mentor Network · Project" : "Team · Network";
 }
 function jumpTo(id) {
   const m = byId(id); if (!m) return;
@@ -482,7 +485,7 @@ if (location.hash.startsWith("#mentors")) renderMentors(location.hash.split("/")
 
 /* ---------- Add mentor: one roomy window ---------- */
 const AM = { open: false, err: "", busy: false };
-const amBtn = () => `<button class="app-btn up-btn am-btn" data-amopen type="button"><span class="app-ic up-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add mentor</b><small>Fill in a full profile</small></span><i aria-hidden="true">+</i></button>`;
+const amBtn = () => `<button class="app-btn up-btn am-btn" data-amopen type="button"><span class="app-ic up-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add mentor</b><small>Name, LinkedIn, note</small></span><i aria-hidden="true">+</i></button>`;
 function amRender() {
   let root = document.getElementById("am-root"); if (!root) { root = document.createElement("div"); root.id = "am-root"; document.body.appendChild(root); }
   if (!AM.open) { root.innerHTML = ""; return; }
@@ -490,26 +493,23 @@ function amRender() {
   const f = (id, label, ph, extra = "") => `<label class="am-f ${extra}"><span>${label}</span><input id="am-${id}" placeholder="${ph}" autocomplete="off"></label>`;
   root.innerHTML = `<div class="up-back" data-amclose></div><div class="up-box am-box" role="dialog" aria-modal="true" aria-label="Add a mentor">
     <div class="up-h"><div><div class="eyebrow">Mentor network</div><h3>Add a mentor</h3></div><button class="x" data-amclose aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <p class="note">Everything except the name is optional, but the more you fill in, the better the project pages can match this person. Everyone on the team sees the new mentor straight away.</p>
-    <div class="am-sec"><h5>Who they are</h5><div class="am-g">${f("name", "Full name *", "e.g. Aysel Mammadova", "wide")}${f("title", "Position", "e.g. Senior Electrical Engineer")}${f("company", "Company or university", "e.g. SOCAR Green")}${f("city", "City", "Baku")}${f("langs", "Languages", "Azerbaijani, English")}</div></div>
-    <div class="am-sec"><h5>How to reach them</h5><div class="am-g">${f("url", "LinkedIn link", "https://www.linkedin.com/in/…", "wide")}${f("email", "E-mail", "name@company.com")}${f("phone", "Phone / WhatsApp", "+994 …")}</div></div>
-    <div class="am-sec"><h5>What they can give</h5><div class="am-g">${f("topics", "Expertise and topics", "e.g. relay protection, ETAP, solar design", "wide")}
-      <label class="am-f"><span>Format</span><select id="am-format"><option value="">Not sure yet</option><option value="online">Online</option><option value="in person">In person</option><option value="both">Both</option></select></label></div></div>
-    <div class="am-sec"><h5>Who in the team knows them</h5><div class="am-chips">${TEAM.map(t => `<label class="am-chip"><input type="checkbox" value="${t.id}" ${t.id === me ? "checked" : ""}><span>${esc(t.name.split(" ")[0])}${TEAM.filter(x => x.name.split(" ")[0] === t.name.split(" ")[0]).length > 1 ? " " + esc(t.name.split(" ")[1][0]) + "." : ""}</span></label>`).join("")}</div></div>
-    <label class="am-f wide"><span>Your note about them</span><textarea id="am-note" rows="4" placeholder="Years of experience, tools, past talks, how you met, anything the team should know before contacting them."></textarea></label>
+    <p class="note">Only four things. The person waits in “New mentors” until Hüseyn moves them to the main list.</p>
+    <div class="am-sec"><div class="am-g">${f("name", "Full name *", "e.g. Aysel Mammadova", "wide")}${f("url", "LinkedIn link", "https://www.linkedin.com/in/…", "wide")}</div></div>
+    <div class="am-sec"><h5>Added by</h5><div class="am-chips">${TEAM.map(t => `<label class="am-chip"><input type="checkbox" value="${t.id}" ${t.id === me ? "checked" : ""}><span>${esc(t.name.split(" ")[0])}${TEAM.filter(x => x.name.split(" ")[0] === t.name.split(" ")[0]).length > 1 ? " " + esc(t.name.split(" ")[1][0]) + "." : ""}</span></label>`).join("")}</div></div>
+    <label class="am-f wide"><span>Your note: what they can give</span><textarea id="am-note" rows="4" placeholder="Experience, tools, topics they could teach or help with."></textarea></label>
     ${AM.err ? `<div class="up-note warn">${esc(AM.err)}</div>` : ""}
-    <div class="am-act"><button class="btn ghost" data-amclose type="button">Cancel</button><button class="btn" data-amsave type="button" ${AM.busy ? "disabled" : ""}>${AM.busy ? "Saving…" : "Add to the network"}</button></div></div>`;
+    <div class="am-act"><button class="btn ghost" data-amclose type="button">Cancel</button><button class="btn" data-amsave type="button" ${AM.busy ? "disabled" : ""}>${AM.busy ? "Saving…" : "Add to New mentors"}</button></div></div>`;
   setTimeout(() => document.getElementById("am-name")?.focus(), 30);
 }
 async function amSave() {
   const v = id => (document.getElementById("am-" + id)?.value || "").trim();
-  const m = { name: v("name"), title: v("title"), company: v("company"), city: v("city"), langs: v("langs"), url: v("url"), email: v("email"), phone: v("phone"), topics: v("topics"), format: v("format"), note: v("note"), scouts: [...document.querySelectorAll(".am-chip input:checked")].map(x => x.value) };
+  const m = { name: v("name"), url: v("url"), note: (document.getElementById("am-note")?.value || "").trim(), scouts: [...document.querySelectorAll(".am-chip input:checked")].map(x => x.value) };
   if (m.name.length < 3) { AM.err = "Please write the mentor's full name."; amRender(); return; }
   if (!canEditM()) { AM.err = "Pick your name first (top right), then you can add a mentor."; amRender(); return; }
   AM.busy = true; AM.err = ""; amRender();
   const ok = await mDo({ action: "add", m, quiet: true });
   AM.busy = false;
-  if (ok) { AM.open = false; amRender(); const id = (MSRV.extra || []).slice(-1)[0]?.id; if (location.hash !== "#mentors") location.hash = "#mentors"; setTimeout(() => id && typeof mProfOpen === "function" && mProfOpen(id), 200); }
+  if (ok) { AM.open = false; amRender(); location.hash = "#mentors/new"; }
   else { AM.err = MSRV.err || "Could not save"; amRender(); }
 }
 document.addEventListener("click", e => {
@@ -518,3 +518,24 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-amsave]")) amSave();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && AM.open) { AM.open = false; amRender(); } });
+
+/* ---------- New mentors: a waiting room; people stay here until the team lead moves them to the main list ---------- */
+const isLead = () => typeof ME !== "undefined" && ME === "Hüseyn Amanatov";
+function newCard(m) {
+  const by = m.scouts.map(id => TEAM.find(t => t.id === id)?.name || id).join(", "), note = m.notes[0]?.t || "";
+  return `<div class="nm-c"><div class="nm-h"><span class="av" style="--c:var(--accent)">${esc(initials(m.name))}</span><span><b>${esc(m.name)}</b><small>Added by ${esc(by)}${m.at ? " · " + new Date(m.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}</small></span></div>
+    <div class="nm-r"><span class="k">LinkedIn</span>${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url.replace(/^https:\/\/(www\.)?/, ""))} ↗</a>` : `<i>not added</i>`}</div>
+    <div class="nm-r"><span class="k">What they can give</span><span>${note ? esc(note) : "<i>no note</i>"}</span></div>
+    <div class="nm-a"><button class="btn ghost" data-mprof="${esc(m.id)}" type="button">Open profile</button>${isLead() ? `<button class="btn" data-nmgo="${esc(m.id)}" type="button">Move to main list</button><button class="btn ghost" data-nmdrop="${esc(m.id)}" type="button">Remove</button>` : ""}</div></div>`;
+}
+function renderNewMentors() {
+  $("mv-body").innerHTML = `<nav class="ptabs"><button class="back" data-go="#mentors">‹ Mentor Network</button></nav>
+    <div class="pv-sec"><h4><span>New mentors · ${MNEW.length}</span><span class="legend2">kept apart from the main list, map and counts</span></h4>
+      <p class="note">Everyone added with “Add mentor” lands here first and stays until the team lead says so. ${isLead() ? "Use “Move to main list” when someone is ready." : "Hüseyn moves people to the main list."}</p>
+      ${MNEW.length ? `<div class="nm-g">${MNEW.map(newCard).join("")}</div>` : `<div class="empty"><b>Nobody waiting</b><span>People you add with “Add mentor” will appear here.</span></div>`}</div>`;
+}
+$("mentor-view").addEventListener("click", async e => {
+  const g = e.target.closest("[data-nmgo]"), d = e.target.closest("[data-nmdrop]");
+  if (g) { if (await mDo({ action: "promote", id: g.dataset.nmgo })) renderMentors(); return; }
+  if (d && confirm("Remove this person from the waiting list?")) { if (await mDo({ action: "drop", id: d.dataset.nmdrop })) renderMentors(); }
+});

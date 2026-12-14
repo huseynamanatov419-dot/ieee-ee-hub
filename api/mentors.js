@@ -3,7 +3,7 @@
 // POST /api/mentors {code, action:"status", id, st}   -> any teammate with a personal link (outreach is shared work)
 // POST /api/mentors {code, action:"pin", p, id}       -> toggles a person on a project's shortlist
 import { redis } from "./_store.js";
-import { whoIsOpen } from "./_team.js";
+import { whoIsOpen, whoIs, OWNER } from "./_team.js";
 
 const ST = ["scouted", "shortlisted", "contacted", "nofeedback", "declined", "future", "accepted", "nofit"];
 const ok = s => /^[a-z0-9-]{1,80}$/.test(String(s));
@@ -43,14 +43,22 @@ export default async function handler(req, res) {
       const m = b.m || {}, name = t(m.name, 80);
       if (name.length < 3) return res.status(400).json({ error: "Please write the mentor's full name." });
       const url = t(m.url, 300); if (url && !/^https:\/\/([\w-]+\.)?linkedin\.com\//i.test(url)) return res.status(400).json({ error: "The LinkedIn link must start with https://www.linkedin.com/" });
-      const email = t(m.email, 120); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "That e-mail address does not look right." });
       const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "mentor";
       const l = (await redis.get("ee:m:extra")) || [];
       const id = l.some(x => x.id === slug) ? slug + "-" + Date.now().toString(36).slice(-3) : slug;
       const scouts = (Array.isArray(m.scouts) ? m.scouts : []).filter(x => ok(x)).slice(0, 6);
-      l.push({ id, name, title: t(m.title, 160), company: t(m.company, 120), url, email, phone: t(m.phone, 40), city: t(m.city, 60), topics: t(m.topics, 300), langs: t(m.langs, 80), format: ["online", "in person", "both"].includes(m.format) ? m.format : "", note: t(m.note, 1200), scouts, by: who, at: Date.now() });
+      // new people wait in the "New mentors" sub-section (approved:false) until the owner moves them to the main list
+      l.push({ id, name, url, note: t(m.note, 800), scouts, by: who, at: Date.now(), approved: false });
       await redis.set("ee:m:extra", l.slice(-400));
       await redis.lpush("ee:m:log", JSON.stringify({ at: Date.now(), by: who, id, added: true }));
+      await redis.ltrim("ee:m:log", 0, 199);
+    } else if (b.action === "promote" || b.action === "drop") {
+      if (whoIs(b.code) !== OWNER) return res.status(403).json({ error: "Only the team lead can move people to the main list or remove them." });
+      if (!ok(b.id)) return res.status(400).json({ error: "bad request" });
+      let l = (await redis.get("ee:m:extra")) || [];
+      if (b.action === "promote") l = l.map(x => x.id === b.id ? { ...x, approved: true } : x); else l = l.filter(x => x.id !== b.id);
+      await redis.set("ee:m:extra", l);
+      await redis.lpush("ee:m:log", JSON.stringify({ at: Date.now(), by: who, id: b.id, [b.action]: true }));
       await redis.ltrim("ee:m:log", 0, 199);
     } else return res.status(400).json({ error: "unknown action" });
     return res.status(200).json(await read());
