@@ -421,9 +421,9 @@ function mProfHTML(m) {
     <div class="mp-head"><button class="x" data-mpclose aria-label="Close">✕</button>
       <span class="mp-av">${esc(initials(m.name))}</span>
       <div><div class="eyebrow">Mentor Network · profile</div><h3 id="mp-n">${esc(m.name)}</h3><p>${esc(m.field || "")}</p></div></div>
-    <div class="mp-li">${m.url ? `<span class="mp-in">in</span><span class="mp-h"><b>linkedin.com/in/${esc(liHandle(m.url))}</b><small>from the Speakers File</small></span>
+    <div class="mp-li">${m.url ? `<span class="mp-in">in</span><span class="mp-lh"><b>linkedin.com/in/${esc(liHandle(m.url))}</b><small>from the Speakers File</small></span>
         <button class="btn sm" data-liopen="${esc(m.url)}">View on LinkedIn</button><button class="btn ghost sm" data-licopy="${esc(m.url)}">Copy link</button>`
-      : `<span class="mp-in off">in</span><span class="mp-h"><b>No LinkedIn link yet</b><small>add it in the Speakers File and it shows up here</small></span>`}</div>
+      : `<span class="mp-in off">in</span><span class="mp-lh"><b>No LinkedIn link yet</b><small>add it in the Speakers File and it shows up here</small></span>`}</div>
     <div class="mp-body">
       <div class="mp-row"><span class="k">Status</span>${ed ? `<select data-mset="${esc(m.id)}">${M_ORDER.map(k => `<option value="${k}" ${st === k ? "selected" : ""}>${MSTAT[k][0]}</option>`).join("")}</select>` : mPill(m)}</div>
       <div class="mp-row"><span class="k">Picked by</span><span class="mp-who">${m.scouts.map(s => { const t = TEAM.find(x => x.id === s); return `${pav(t?.name || s)}<span>${esc(t?.name || s)}</span>`; }).join("")}</span></div>

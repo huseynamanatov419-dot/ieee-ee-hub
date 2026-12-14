@@ -151,7 +151,7 @@ main :is(.at-kpi:not(.hl), .pj, .gstep, .mem, .wk div, .mtr, .chip) {
 .mp-li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 24px; background: color-mix(in srgb, #0a66c2 8%, var(--card)); border-bottom: 1px solid var(--line); }
 .mp-in { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: #0a66c2; color: #fff; font: 800 15px var(--f-display); }
 .mp-in.off { background: var(--panel-2); color: var(--dim); }
-.mp-h { flex: 1 1 calc(100% - 50px); display: grid; } .mp-h b { font-size: 13px; overflow-wrap: anywhere; } .mp-h small { font-size: 11.5px; color: var(--muted); }
+.mp-lh { flex: 1 1 calc(100% - 50px); display: grid; } .mp-lh b { font-size: 13px; overflow-wrap: anywhere; } .mp-lh small { font-size: 11.5px; color: var(--muted); }
 .mp-li .btn:first-of-type { background: #0a66c2; }
 .mp-body { flex: 1; overflow-y: auto; padding: 18px 24px 26px; display: grid; gap: 14px; align-content: start; }
 .mp-row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; font-size: 13.5px; }
