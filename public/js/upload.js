@@ -1,9 +1,9 @@
-// Add file: every section can send files straight into the team's Google Drive (the right folder is pre-selected).
+// Add file: every section can add files to the hub's own storage (the right folder is pre-selected); optional Google Drive copy later.
 // Needs a personal code like every other write. The file goes browser -> Google directly (api/drive.js only opens the upload).
 const UP = { mode: "", open: false, folder: "", sec: "", ready: null, q: [], list: null, err: "", busy: false };
 const UP_DEFAULT = { "team-view": "", "proj-view": "projects", "ci-view": "attendance", "task-view": "", "mentor-view": "", "pr-view": "pr", "hr-view": "hr", "ops-view": "att", "drive-view": "", "cal-view": "att", "guide-view": "" };
 const UP_IC = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>`;
-const upBtn = id => `<button class="app-btn up-btn" data-upopen="${id}" type="button"><span class="app-ic up-ic">${UP_IC}</span><span><b>Add file</b><small>Goes straight to Drive</small></span><i aria-hidden="true">+</i></button>`;
+const upBtn = id => `<button class="app-btn up-btn" data-upopen="${id}" type="button"><span class="app-ic up-ic">${UP_IC}</span><span><b>Add file</b><small>Saved in the hub, with a link</small></span><i aria-hidden="true">+</i></button>`;
 function upDefault(id) {
   if (id === "drive-view") { const k = location.hash.slice(1).split("/").slice(1).join("/"); return typeof dFolder === "function" && dFolder(k) ? k : ""; }
   if (id === "proj-view") { const [, pid] = location.hash.slice(1).split("/"), p = typeof PROJECTS !== "undefined" && PROJECTS.find(x => x.id === pid); return p ? (p.status === "approved" ? "approved" : "proposed") : "projects"; }
@@ -30,7 +30,7 @@ function upRender() {
     ${UP.q.length ? `<div class="up-q">${UP.q.map(x => `<div class="up-row ${x.st}"><span class="n"><b>${esc(x.name)}</b><small>${upSize(x.size)}${x.st === "err" ? " · " + esc(x.msg) : ""}</small></span>${x.st === "done" ? `<a class="up-ok" href="${esc(x.link)}" target="_blank" rel="noopener">Open in Drive ↗</a>` : x.st === "err" ? `<span class="up-bad">✕</span>` : `<span class="up-bar"><i style="width:${x.pct}%"></i></span>`}</div>`).join("")}</div>` : ""}
     <details class="up-list" ${UP.list && UP.list.length ? "open" : ""}><summary>Latest in this folder${UP.list ? ` · ${UP.list.length}` : ""}</summary>${UP.list == null ? `<p class="note">Loading…</p>` : UP.list.length ? UP.list.map(x => `<a href="${esc(x.link)}" target="_blank" rel="noopener"><span>${esc(x.name)}</span><small>${new Date(x.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></a>`).join("") : `<p class="note">Nothing here yet.</p>`}</details>`;
   root.innerHTML = `<div class="up-back" data-upclose></div><div class="up-box" role="dialog" aria-modal="true" aria-label="Add files to Drive">
-    <div class="up-h"><div><div class="eyebrow">Google Drive</div><h3>Add files</h3></div><button class="x" data-upclose aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="up-h"><div><div class="eyebrow">Team files</div><h3>Add files</h3></div><button class="x" data-upclose aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <label class="up-sel"><span>Folder</span><select id="up-folder">${opts}</select></label>${UP.err ? `<div class="up-note warn">${esc(UP.err)}</div>` : ""}${body}</div>`;
 }
 async function upLoadList() {

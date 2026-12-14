@@ -1,7 +1,7 @@
 // Energy Electronics Hub — Hub Guide: the full tutorial, chapter by chapter (same layout as the AI & Mechatronics hub's guide).
 // Classic script, loaded after app.js. Screens are published next to the page as g/<img>.jpg; bump GUIDE_SHOTS.ver after retaking them.
-const GUIDE_SHOTS = { ver: "1", date: "14 Dec 2026" };
-const WHO = { all: "Everyone with the link", member: "Team members with a personal link", owner: "Team lead only" };
+const GUIDE_SHOTS = { ver: "2", date: "14 Dec 2026" };
+const WHO = { all: "Everyone with the link", member: "Team members: pick your name, or open your personal link", owner: "Team lead only (personal link)" };
 /* who: all · member = someone who opened the hub with their personal link · owner = the team lead */
 const GUIDE_CH = [
   { id: "start", title: "Getting around", go: "", blurb: "The home screen, the side rail, light and dark, and links you can send.",
@@ -17,7 +17,7 @@ const GUIDE_CH = [
   { id: "team", title: "Team", go: "#team", blurb: "Who is in Energy Electronics and what each person works on.",
     steps: [
       { img: "team-roster", t: "The team", d: "The Team page shows the people of IEEE ASOIU Energy Electronics, the team lead first, each with a photo, a role and a colour for their level. A link to the team lead's LinkedIn sits in the Open in … row.", can: ["Open a person to see their profile", "Find who is responsible for what"], who: "all" },
-      { t: "Personal links", d: "Each teammate has a personal link that ends in ?me= and a private code. Opening the hub through it tells the hub who is writing, so changes are signed with the right name. The codes are never written into the site itself, only their fingerprints are, and visitors without a code can look at everything but change nothing.", can: ["Open the hub with your own link once; this device remembers you", "Ask the team lead if you have lost your link"], who: "member" },
+      { t: "Picking your name and personal links", d: "Top right, the name chip asks who you are. Pick your name from the list and the hub signs what you do with it: that is enough for Trello cards, pinned links, mentors and Add file. Each teammate also has a personal link that ends in ?me= with a private code. The hub keeps only the code's fingerprint, never the code. The code is needed for the few things only the team lead may do, such as connecting Trello, adding calendar events and moving new mentors to the main list. Visitors who pick no name can look at everything but change nothing.", can: ["Pick your name once; this device remembers you", "The team lead opens the hub with the personal link for lead-only actions"], who: "member" },
     ] },
   { id: "projects", title: "Projects", go: "#projects", blurb: "Every idea, course and workshop with its stage, sessions and documents.",
     steps: [
@@ -30,14 +30,16 @@ const GUIDE_CH = [
     steps: [
       { img: "tasks-board", t: "The board", d: "Tasks shows the Energy & Electronics Team board from Trello: every list as a column, every card with its labels, people, due date and checklist progress. Whatever changes in Trello shows up here, and the other way round.", can: ["See what is open, in progress and done", "Search and filter by label"], who: "all" },
       { img: "tasks-card", t: "A card in its own window", d: "Click a card and it opens centred on the screen. Change the title and description, tick checklist items, add comments, set labels, people and the due date. “Open in Trello · This card” in the corner opens the same card in Trello.", can: ["Edit everything on a card", "Comment and tick checklists"], who: "member" },
-      { img: "tasks-unlock", t: "Unlocking editing", d: "Without a code the board is read-only and a yellow bar asks for your personal code. Type it once; the hub keeps it on this device and everything on the board becomes editable.", can: ["Type your code in the yellow bar", "Then add, drag, finish and archive cards"], who: "member" },
+      { img: "tasks-unlock", t: "Connecting Trello (team lead, once)", d: "Everyone who picked their name can edit the board. The one thing that needs the team lead is the first connection to Trello: a yellow bar asks the lead to paste the personal link or code once. After that the board is live for everybody and nobody else sets anything up.", can: ["Paste your personal link or code in the yellow bar", "Then the board stays connected for the whole team"], who: "owner" },
       { t: "Lists and moving cards", d: "Drag a card to reorder it or move it to another list, add a card at the bottom of any list, and rename, add or archive lists from the list menu. Each change is saved to Trello straight away.", can: ["Drag cards between lists", "Add, rename and archive lists"], who: "member" },
     ] },
   { id: "mentors", title: "Mentor Network", go: "#mentors", blurb: "Everyone the team knows who could speak or mentor, matched to the projects.",
     steps: [
-      { img: "ment-map", t: "The map", d: "The five teammates sit at the centre as a constellation, and each person's mentors orbit around them. The status colour of a dot shows where that person is: not contacted, contacted, accepted, declined. Lines no longer cross between teammates, so each network reads on its own.", can: ["See whose network is the biggest", "Spot who still needs to be contacted"], who: "all" },
+      { img: "ment-map", t: "The map", d: "The teammates sit at the centre as a constellation, and each person's mentors orbit around them. The status colour of a dot shows where that person is: not contacted, contacted, accepted, declined. Lines no longer cross between teammates, so each network reads on its own.", can: ["See whose network is the biggest", "Spot who still needs to be contacted"], who: "all" },
       { img: "ment-round", t: "A project's mentor page", d: "Each project has a page that ranks the mentors by how well their field fits the project. Tabs: Shortlist, Line-up, Candidate pool and Sourcing. Change a mentor's status or pin them to the project's line-up; everyone sees the change.", can: ["Move a mentor through the pipeline", "Pin a mentor to a project"], who: "member" },
       { img: "ment-profile", t: "A mentor's profile", d: "Click a mentor's name and a panel slides in from the right: field, who knows them, which projects they fit, a status selector, notes and the history of changes. The blue “in” button beside every mentor goes straight to their LinkedIn.", can: ["Read everything we know about a person", "Set the status and leave a note"], who: "member" },
+      { img: "ment-add", t: "Add mentor", d: "The blue “Add mentor” button opens one small window with only what matters: the full name, the LinkedIn link, who in the team found this person, and a note on what they can give. Nothing else is asked, so adding someone takes under a minute.", can: ["Add a person in under a minute", "Tick everyone who knows them"], who: "member" },
+      { img: "ment-new", t: "New mentors: the waiting list", d: "Everyone added with “Add mentor” lands in a separate page, New mentors, reached from the bar at the top of the Mentor Network. They stay there, out of the main list, the map and all the counts, until the team lead decides. The lead sees two buttons on each card: Move to main list, and Remove. Everyone else can open the profile and the LinkedIn link.", can: ["See who was added, by whom, and what they can give", "Team lead: move someone to the main list or remove them"], who: "all" },
       { t: "LinkedIn in the middle of the screen", d: "LinkedIn does not allow its profile pages to be shown inside another website, so the hub opens the real LinkedIn page in a window in the exact centre of the screen and dims the hub behind it. Close that window and you are back exactly where you were. If the browser blocks the window the first time, allow pop-ups for the hub once.", can: ["Read the whole profile without leaving the hub behind", "Copy the link or open it in a tab instead"], who: "all" },
     ] },
   { id: "work", title: "PR, HR & Attendance", go: "#pr", blurb: "The three workspaces of the one team that does all the work.",
@@ -50,25 +52,31 @@ const GUIDE_CH = [
     steps: [
       { img: "drive-root", t: "Four numbered folders", d: "The Drive is kept strictly in order: 01 Projects, 02 PR & Media, 03 HR & Recruitment, 04 Attendance & Certificates. The Drive page mirrors it exactly, with the number of items in each folder and a link to the real one.", can: ["Browse every folder", "Open any folder in Google Drive"], who: "all" },
       { img: "drive-folder", t: "Inside a folder", d: "Open a folder to see its subfolders and what it is for: per-event folders for photos, forms and certificates, and the proposal rounds under Projects. “Open in Google Drive” goes to the real folder.", can: ["Understand what belongs where", "Jump to the real folder"], who: "all" },
-      { img: "up-modal", t: "Add file", d: "Every section has a blue “Add file” button. Choose the folder (the right one for that section is already selected), drop the files or tap to choose them, and watch each one upload. When it is done, “Open in Drive” opens the new file, and the list below shows the latest files in that folder. Files go straight to Google Drive, up to 500 MB each.", can: ["Add several files at once", "Pick another folder from the list"], who: "member" },
-      { t: "Switching Add file on (team lead, once)", d: "The simplest way: in Vercel open Storage → Create → Blob and connect it to this project, then redeploy. Files then live in the hub itself and the window lists them per folder. To send files into Google Drive instead, add Google keys once in Vercel → Settings → Environment Variables; they are never typed into the hub. Until one of the two is done the button says so and offers the folder in Drive.", modes: [["Blob store", "Vercel → Storage → Create → Blob → Connect Project (the token is added by itself)"], ["GDRIVE_CLIENT_ID", "OAuth client of the Google Cloud project (Drive API on)"], ["GDRIVE_CLIENT_SECRET", "its secret"], ["GDRIVE_REFRESH_TOKEN", "from signing in once with the Drive owner's account"], ["or GDRIVE_SA", "a service account's JSON key; share the root folder with its address"]], can: ["Add the three OAuth values, or the single service-account key", "Redeploy; the button turns on by itself"], who: "owner" },
+      { img: "up-modal", t: "Add file", d: "Every section has a blue “Add file” button. Press it and your computer's file window opens straight away; choose one or several files and each one uploads with a progress bar. Pick the folder first if you want another than the one suggested for that section. When it is done, the list below shows the latest files in that folder, each with its link. Up to 500 MB per file.", can: ["Add several files at once", "Pick another folder from the list"], who: "member" },
+      { t: "Where the files live", d: "Files go into the hub's own storage (a Vercel Blob store, already switched on), grouped by folder, and every file keeps a link that anyone with it can open. They are not copied into Google Drive by themselves. To send them into Drive as well, the team lead would add Google keys once in Vercel → Settings → Environment Variables; keys are never typed into the hub.", modes: [["Storage", "Vercel Blob store, connected to this project"], ["Link", "public link per file, random ending"], ["Google Drive copy", "optional, needs GDRIVE_* keys in Vercel"]], can: ["Share a file by copying its link", "Ask the team lead if Drive copies are wanted"], who: "owner" },
     ] },
-  { id: "calendar", title: "Calendar", go: "#calendar", blurb: "Sessions, deadlines and meetings by month.",
+  { id: "calendar", title: "Calendar", go: "#calendar", blurb: "Meetings, deadlines and events by month, with a panel for every day.",
     steps: [
-      { img: "cal-month", t: "The month view", d: "The calendar shows the team's sessions and deadlines by month, with what is coming up next underneath. Below it the team's real Google Calendar is shown live. The Open in … row links to Google Calendar and to Trello's due dates.", can: ["See what is coming up", "Open the live Google Calendar"], who: "all" },
+      { img: "cal-month", t: "The month view", d: "The calendar shows the team's meetings, deadlines and events as coloured labels on the days they happen: one colour per project, an hourglass on deadline days. A card at the top says what is coming next and how many days away it is. The arrows change the month, Today jumps back, and the coloured chips under the title hide or show one project at a time.", can: ["See what is coming up", "Hide a project with its chip"], who: "all" },
+      { img: "cal-day", t: "A day in its own panel", d: "Tap any day and a panel opens beside the month with everything on it: the kind, the project, the time, the notes and a link if there is one. Tap the same day again or the ✕ to close it; the arrow keys move to the previous or next day.", can: ["Open a day to read what happened", "Step through days with the arrow keys"], who: "all" },
+      { img: "cal-agenda", t: "Agenda", d: "Agenda lists the same events month by month as one toggle each. The current month and the future are open, older months are folded and marked as memories. Every row shows how far away it is.", can: ["Read the calendar as a list", "Open or fold a month"], who: "all" },
+      { img: "cal-form", t: "Adding events (team lead)", d: "The team lead opens a day and presses “Add to this day”: a title, the kind, the project, the date (and an end date if it runs for days), the time, notes and a link. Saved events appear for everybody straight away, and the lead can change or delete them from the same panel. Everyone else tells the lead the date.", can: ["Add, change or delete events", "Link a form, a Drive folder or a Meet"], who: "owner" },
+      { t: "The Google Calendar below", d: "Under the month the team's real Google Calendar is shown live, and the Open in … row goes to it. Pin the calendar's public link once with “+ Pin a link here” and it appears for everyone.", can: ["See the live Google Calendar inside the hub", "Open it in Google Calendar"], who: "all" },
     ] },
 ];
 const GUIDE_ROLES = [
   ["Read every section", 1, 1, 1],
   ["Move mentors through the pipeline and pin them to a project", 1, 1, 0],
+  ["Add a mentor (it waits in New mentors)", 1, 1, 0],
+  ["Move a new mentor to the main list, or remove one", 1, 0, 0],
   ["Add, move, edit and archive Trello cards", 1, 1, 0],
   ["Pin a Form, Doc or post to a page (and remove your own)", 1, 1, 0],
-  ["Add files to Drive", 1, 1, 0],
+  ["Add files (they go to the hub's storage)", 1, 1, 0],
   ["Check people in at the door", 1, 1, 0],
-  ["Remove links pinned by someone else", 1, 0, 0],
-  ["Link the check-in sheet and switch Drive upload on", 1, 0, 0],
+  ["Add, change or delete calendar events", 1, 0, 0],
+  ["Connect Trello, remove links pinned by someone else, link the check-in sheet", 1, 0, 0],
 ];
-const GUIDE_NEW = ["work", "drive"];
+const GUIDE_NEW = ["mentors", "drive", "calendar"];
 const G_ALL = [...GUIDE_CH, { id: "roles", title: "Who can do what", blurb: "Every action in the hub and who is allowed to do it.", go: null, steps: [] }];
 const gImg = id => "g/" + id + ".jpg?v=" + GUIDE_SHOTS.ver;
 const gThumb = c => c.steps.find(x => x.img)?.img || "home-main";
