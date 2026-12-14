@@ -13,7 +13,7 @@ const upDepth = f => { let d = 0, p = f; while (p && p.parent) { d++; p = DFOLDE
 const upSize = n => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
 const upErrText = e => String(e && e.message || e || "");
 async function upApi(body) {
-  const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, code: myCode() }) });
+  const r = await fetch("/api/drive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...authBody() }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j;
 }
 function upRoot() { let m = document.getElementById("up-root"); if (!m) { m = document.createElement("div"); m.id = "up-root"; document.body.appendChild(m); } return m; }
@@ -23,7 +23,7 @@ function upRender() {
   const f = dFolder(UP.folder) || DFOLDERS[0];
   const opts = DFOLDERS.map(x => `<option value="${esc(x.key)}" ${x.key === UP.folder ? "selected" : ""}>${"  ".repeat(upDepth(x))}${esc(x.title)}</option>`).join("");
   let body;
-  if (!myCode()) body = `<div class="up-note warn"><b>Pick your name first.</b> Choose who you are in the top right corner, then come back here.</div>`;
+  if (!canEdit()) body = `<div class="up-note warn"><b>Pick your name first.</b> Choose who you are in the top right corner, then come back here.</div>`;
   else if (UP.ready === false) body = `<div class="up-note warn"><b>Drive upload is not switched on yet.</b> The team lead adds the Google keys once (Guide → Drive → “Add file”). Until then, open the folder in Drive and drop the files there.</div>${appBtn("drive", dFolderUrl(f.id), f.title)}`;
   else if (UP.ready === null) body = `<div class="up-note">Checking the connection…</div>`;
   else body = `<label class="up-drop" id="up-drop"><input type="file" id="up-file" multiple hidden><span class="up-big">${UP_IC}</span><b>Drop files here or tap to choose</b><small>Up to 500 MB each · they are added to <i>${esc(f.title)}</i></small></label>
@@ -34,13 +34,13 @@ function upRender() {
     <label class="up-sel"><span>Folder</span><select id="up-folder">${opts}</select></label>${UP.err ? `<div class="up-note warn">${esc(UP.err)}</div>` : ""}${body}</div>`;
 }
 async function upLoadList() {
-  if (!myCode() || UP.ready !== true) return; UP.list = null; upRender();
+  if (!canEdit() || UP.ready !== true) return; UP.list = null; upRender();
   try { UP.list = (await upApi({ action: "list", folder: dFolder(UP.folder)?.id || DRIVE_FOLDER })).files || []; } catch (e) { UP.list = []; UP.err = upErrText(e); }
   upRender();
 }
 async function upOpen(sec) {
   UP.open = true; UP.sec = sec; UP.folder = upDefault(sec); UP.q = UP.q.filter(x => x.st === "run"); UP.err = ""; UP.list = null; upRender();
-  if (!myCode()) return;
+  if (!canEdit()) return;
   if (UP.ready === null || UP.ready === false) { try { UP.ready = !!(await upApi({ action: "status" })).ready; } catch (e) { UP.ready = null; UP.err = upErrText(e); } upRender(); }
   upLoadList();
 }
