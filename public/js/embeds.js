@@ -23,6 +23,7 @@ function embKind(u) {
   if (/google\.com\/maps|maps\.app\.goo\.gl/.test(u)) { const q = decodeURIComponent((u.match(/\/place\/([^/@]+)/) || u.match(/[?&]q=([^&]+)/) || [])[1] || "ASOIU Baku").replace(/\+/g, " "); return { k: "map", src: `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`, h: 420, ic: "📍", n: "Map" }; }
   return null;
 }
+const EMB_APP = { form: "forms", doc: "docs", slides: "slides", sheet: "sheets", file: "drive", folder: "drive", looker: "looker", calendar: "calendar", youtube: "youtube", canva: "canva", linkedin: "linkedin", instagram: "instagram", map: "maps" };
 const EMB_HINT = {
   pr: "LinkedIn or Instagram posts we published, YouTube reels, Canva posters",
   hr: "the application Google Form, the responses Sheet, the interview schedule",
@@ -44,7 +45,7 @@ function embCard(x, open) {
   const box = k.ar ? `style="aspect-ratio:${k.ar}"` : `style="height:${k.h}px${k.w ? `;max-width:${k.w}px` : ""}"`;
   const mine = ME && (x.by === ME || ME === OWNER_NAME);
   return `<details class="emb emb-${k.k}" ${open ? "open" : ""}><summary><span class="emb-ic ${k.k === "linkedin" ? "li" : ""}">${k.ic}</span><span class="emb-t"><b>${esc(x.title || k.n)}</b><small>${k.n}${x.proj ? " · " + esc(PROJECTS.find(p => p.id === x.proj)?.title || x.proj) : ""} · added by ${esc(x.by.split(" ")[0])}</small></span>
-    <a class="ws-dr" href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open ↗</a>${mine ? `<button class="ib" data-embdel="${x.id}" title="Remove from the hub" aria-label="Remove">✕</button>` : ""}<svg class="ic chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+    ${typeof appBtn === "function" ? appBtn(EMB_APP[k.k] || "drive", x.url, "", "sm").replace("<a ", `<a onclick="event.stopPropagation()" `) : `<a class="ws-dr" href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open ↗</a>`}${mine ? `<button class="ib" data-embdel="${x.id}" title="Remove from the hub" aria-label="Remove">✕</button>` : ""}<svg class="ic chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="emb-box" ${box}><iframe src="${esc(k.src)}" title="${esc(x.title || k.n)}" loading="lazy" allow="autoplay; encrypted-media; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></details>`;
 }
 /* one block per place: the embeds pinned here, and the add form */

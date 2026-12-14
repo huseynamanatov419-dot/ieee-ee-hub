@@ -390,7 +390,7 @@ function tkModal(c) {
       ${ed ? `<label class="fl">Move to<select data-tkf="idList">${D.lists.map(l => `<option value="${l.id}" ${l.id === c.idList ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
         <button class="btn sm ${c.dueComplete ? "ghost" : ""}" data-tkdone="${c.id}">${c.dueComplete ? "Mark not done" : "✓ Mark done"}</button>
         <button class="btn ghost sm" data-tkarchive="${c.id}">Archive card</button>` : tkUnlockHtml()}
-      <a class="btn ghost sm" href="${esc(c.shortUrl)}" target="_blank" rel="noopener">Open in Trello ↗</a>
+      ${typeof appBtn === "function" ? appBtn("trello", c.shortUrl, "This card") : ""}
       ${(d?.attachments || []).length ? `<h5 style="margin-top:12px">Attachments</h5>${d.attachments.map(a => `<a class="lnk" href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>`).join("")}` : ""}
       ${TK.busy ? `<p class="note">Saving to Trello…</p>` : ""}</aside></div></div></div>`;
 }
@@ -407,7 +407,7 @@ function renderTasks(cardId) {
       <label class="search"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input id="tk-q" placeholder="Search cards" value="${esc(TK.q)}"></label>
       ${usedL.length ? `<span class="tk-chips">${usedL.map(l => `<button class="tk-lchip sm ${TK.lbl === l.id ? "on" : ""}" style="--lc:${LBL[l.color] || "#8590a2"}" data-tklf="${l.id}">${esc(l.name || l.color)}</button>`).join("")}</span>` : ""}
       <span class="note">${TK.busy ? "Saving to Trello…" : TK.err ? `<b style="color:#c2410c">${esc(TK.err)}</b>` : `Live · ${new Date(D.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${ed ? " · drag cards to move them" : ""}`}</span>
-      <a class="btn ghost sm" href="${esc(D.board.url)}" target="_blank" rel="noopener">Open in Trello ↗</a></div>
+</div>
     <div class="tk-board">${lists.map(l => { const cs = D.cards.filter(x => x.idList === l.id).sort((a, b) => a.pos - b.pos), shown = cs.filter(tkShown);
       return `<section class="tk-col" data-list="${l.id}"><header>${TK.ledit === l.id ? `<form class="tk-lform" data-lrename="${l.id}"><input name="name" value="${esc(l.name)}" required></form>` : `<b ${ed ? `data-ledit="${l.id}" title="Double-click to rename"` : ""}>${esc(l.name)}</b>`}<span>${shown.length}${shown.length !== cs.length ? "/" + cs.length : ""}</span>
           ${ed ? `<button class="tk-lm" data-lmenu="${l.id}" aria-label="List actions">⋯</button>` : ""}

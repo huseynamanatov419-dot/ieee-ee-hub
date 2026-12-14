@@ -119,3 +119,49 @@ function sxReveal(body) {
   });
 }
 document.querySelectorAll(".overlay.pv .pv-body").forEach(b => new MutationObserver(() => requestAnimationFrame(() => sxReveal(b))).observe(b, { childList: true, subtree: true }));
+
+/* ---------- 4. "Open in …" bar: every program a section uses, right under its header, with the program's own icon ----------
+   Icons are loaded from each service itself (its favicon), never redrawn here; if one can't load, its initial shows. */
+const APP_IC = {
+  drive: ["https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png", "Google Drive"],
+  sheets: ["https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico", "Google Sheets"],
+  docs: ["https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico", "Google Docs"],
+  slides: ["https://ssl.gstatic.com/docs/presentations/images/favicon5.ico", "Google Slides"],
+  forms: ["https://ssl.gstatic.com/docs/spreadsheets/forms/favicon_qp2.png", "Google Forms"],
+  calendar: ["https://www.google.com/s2/favicons?sz=64&domain=calendar.google.com", "Google Calendar"],
+  looker: ["https://www.google.com/s2/favicons?sz=64&domain=lookerstudio.google.com", "Looker Studio"],
+  maps: ["https://www.google.com/s2/favicons?sz=64&domain=maps.google.com", "Google Maps"],
+  trello: ["https://www.google.com/s2/favicons?sz=64&domain=trello.com", "Trello"],
+  linkedin: ["https://www.google.com/s2/favicons?sz=64&domain=linkedin.com", "LinkedIn"],
+  canva: ["https://www.google.com/s2/favicons?sz=64&domain=canva.com", "Canva"],
+  youtube: ["https://www.google.com/s2/favicons?sz=64&domain=youtube.com", "YouTube"],
+  instagram: ["https://www.google.com/s2/favicons?sz=64&domain=instagram.com", "Instagram"],
+};
+const appIc = k => `<span class="app-ic"><img src="${APP_IC[k][0]}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${APP_IC[k][1][0]}'}))"></span>`;
+const appBtn = (k, url, sub, cls = "") => url ? `<a class="app-btn ${cls}" href="${esc(url)}" target="_blank" rel="noopener">${appIc(k)}<span><b>Open in ${APP_IC[k][1]}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><i aria-hidden="true">↗</i></a>` : "";
+const dUrl = key => { const f = typeof dFolder === "function" && dFolder(key); return f ? dFolderUrl(f.id) : ""; };
+const sheetUrl = id => `https://docs.google.com/spreadsheets/d/${id}/edit`;
+const APPS = {
+  "team-view": () => [["drive", dUrl(""), "Team folder"], ["trello", TK.data?.board?.url, "Team board"], ["linkedin", TEAM.find(m => m.tier === "lead")?.linkedin, "Team lead's profile"]],
+  "proj-view": () => { const [, id] = location.hash.slice(1).split("/"), p = PROJECTS.find(x => x.id === id), A = p && ATTENDANCE[p.id];
+    return p ? [["docs", p.file ? `https://drive.google.com/file/d/${p.file}/view` : "", "Original proposal"], ["sheets", A ? sheetUrl(A.sheet) : "", "Attendance tracker"], ["drive", dUrl(p.status === "approved" ? "approved" : "proposed"), "Project folder"], ["trello", TK.data?.board?.url, "Tasks"]]
+      : [["drive", dUrl("projects"), "01 · Projects"], ["trello", TK.data?.board?.url, "Tasks"]]; },
+  "ci-view": () => { const [, id] = location.hash.slice(1).split("/"), A = ATTENDANCE[id]; return [["sheets", A ? sheetUrl(A.sheet) : "", "Attendance tracker"], ["drive", dUrl("attendance"), "Attendance Lists"]]; },
+  "task-view": () => [["trello", TK.data?.board?.url || "https://trello.com/b/riGeCcst", TK.data?.board?.name || "Team board"], ["drive", dUrl(""), "Team folder"]],
+  "mentor-view": () => [["sheets", sheetUrl(MENTOR_SHEET), "Speakers File"], ["linkedin", "https://www.linkedin.com/mynetwork/", "Your network"]],
+  "pr-view": () => [["drive", dUrl("pr"), "02 · PR & Media"], ["canva", "https://www.canva.com/", "Posters & posts"], ["linkedin", "https://www.linkedin.com/feed/", "Publish posts"], ["instagram", "https://www.instagram.com/", "Stories & posts"], ["youtube", "https://studio.youtube.com/", "Reels & videos"]],
+  "hr-view": () => [["drive", dUrl("hr"), "03 · HR & Recruitment"], ["forms", "https://docs.google.com/forms/u/0/", "Application forms"], ["sheets", "https://docs.google.com/spreadsheets/u/0/", "Responses & shortlists"]],
+  "ops-view": () => [["drive", dUrl("att"), "04 · Attendance & Certificates"], ["sheets", ATTENDANCE.sample ? sheetUrl(ATTENDANCE.sample.sheet) : "", "Attendance tracker"], ["forms", "https://docs.google.com/forms/u/0/", "Feedback surveys"], ["canva", "https://www.canva.com/", "Certificates"]],
+  "drive-view": () => [["drive", dUrl(location.hash.slice(1).split("/").slice(1).join("/")) || dUrl(""), "This folder"], ["docs", typeof DRIVE_GUIDE !== "undefined" ? `https://docs.google.com/document/d/${DRIVE_GUIDE}/edit` : "", "00 · Start here"]],
+  "cal-view": () => [["calendar", "https://calendar.google.com/", "Team calendar"], ["trello", TK.data?.board?.url, "Due dates"]],
+  "guide-view": () => [["docs", typeof DRIVE_GUIDE !== "undefined" ? `https://docs.google.com/document/d/${DRIVE_GUIDE}/edit` : "", "How the Drive is organised"], ["drive", dUrl(""), "Team folder"]],
+};
+function appsRender(id) {
+  const v = $(id), h = v?.querySelector(".sheet-h"); if (!h || !APPS[id]) return;
+  let bar = v.querySelector(".apps"); if (!bar) { h.insertAdjacentHTML("afterend", `<nav class="apps" aria-label="Open in other programs"></nav>`); bar = v.querySelector(".apps"); }
+  const html = APPS[id]().map(([k, u, s]) => appBtn(k, u, s)).join(""); if (bar.innerHTML !== html) bar.innerHTML = html; bar.hidden = !html;
+}
+Object.keys(APPS).forEach(appsRender);
+new MutationObserver(ms => ms.forEach(m => { if (APPS[m.target.id] && !m.target.hidden) appsRender(m.target.id); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+window.addEventListener("hashchange", () => Object.keys(APPS).forEach(id => !$(id)?.hidden && appsRender(id)));
+setInterval(() => Object.keys(APPS).forEach(id => $(id) && !$(id).hidden && appsRender(id)), 5000);
