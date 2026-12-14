@@ -121,6 +121,8 @@ const TRELLO_BOARD_URL = "";
 
 /* ---------- NOTICES — the bell shows a badge until each person opens it. "to" limits a notice to named people. ---------- */
 const HUB_NOTICES = [
+  { id: "n-v3-mentors-look", at: Date.parse("2026-12-14T19:30:00+04:00"), kind: "custom", title: "New Mentor Network and a fresh look",
+    body: "The Mentor Network now works like the IMechE hub: a live map of our five networks, a page per project with a shortlist and a line-up, and statuses the whole team can update. Every section has a new header, cards stand out more, and the menu hides at the left edge until you move the mouse there.", link: "#mentors" },
   { id: "n-autocad-approved", at: Date.parse("2026-12-13T21:55:00+04:00"), kind: "custom", title: "AutoCAD Basics Workshop is approved 🎉",
     body: "Nilufar Javadli's workshop moved to Approved Projects. Next: confirm the trainer and the date, then registration.", link: "#projects/autocad" },
   { id: "n-proposals-mentors", at: Date.parse("2026-12-13T21:50:00+04:00"), kind: "custom", title: "6 proposals and 88 mentors are in the hub",

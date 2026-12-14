@@ -80,8 +80,7 @@ function renderHome() {
   $("branch-home").innerHTML = BRANCH.length ? `<div class="roster">${BRANCH.map(b => `<div class="mem">${pav(b.name)}<span class="who"><div class="nm">${esc(b.name)}</div><div class="rl">${esc(b.role)}</div></span></div>`).join("")}</div>`
     : `<div class="empty"><b>Branch leadership will appear here</b><span>The IEEE ASOIU Student Branch is newly established. Chair, Vice-Chair, Secretary, Treasurer and Counselor go here once announced.</span></div>`;
   $("proj-home").innerHTML = PROJECTS.filter(p => !p.sample).map(projCard).join("");
-  $("mentor-home").innerHTML = `<div class="at-top"><div class="at-kpi hl"><div class="k">Scouted</div><div class="v">${MENTORS.length}</div></div><div class="at-kpi"><div class="k">Picked by 2+</div><div class="v">${MENTORS.filter(m => m.scouts.length > 1).length}</div></div></div>
-    <div class="mlist" style="margin-top:10px">${MENTORS.filter(m => m.scouts.length > 2).map(m => mentorRow(m)).join("")}</div>`;
+  if (typeof renderMentorHome === "function") renderMentorHome();
   $("cal-home").innerHTML = weekStrip() + nextEvents(3);
   $("drive-home").innerHTML = `<div class="ee-grid">${dKids(DRIVE_FOLDER).map(k => `<button class="pj" data-go="#files/${k.key}"><div class="pj-m"><span class="st">📁</span><span class="tag">${dDeep(k.id)} item${dDeep(k.id) === 1 ? "" : "s"}</span></div><h3>${esc(k.title)}</h3><p>${esc(k.blurb)}</p></button>`).join("")}</div>`;
   renderTaskHome();
@@ -90,7 +89,7 @@ const leadOf = p => TEAM.find(m => m.id === p.lead);
 const ideaBy = p => (p.idea || []).map(id => TEAM.find(m => m.id === id)).filter(Boolean);
 function projCard(p) {
   const l = leadOf(p) || ideaBy(p)[0];
-  return `<button class="pj" data-go="#projects/${p.id}"><div class="pj-m"><span class="st ${p.status}">${stageName(p.status)}</span>${p.sessions ? `<span class="tag">${p.sessions} sessions</span>` : ""}</div>
+  return `<button class="pj" data-go="#projects/${p.id}"><div class="pj-m"><span class="st ${p.status}">${stageName(p.status)}</span>${p.sessions ? `<span class="tag">${p.sessions} session${p.sessions > 1 ? "s" : ""}</span>` : ""}</div>
     <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p>
     <div class="pj-m">${l ? `${pav(l.name)}<span class="note">${p.lead ? "Lead" : "Idea"} · ${esc(l.name)}</span>` : `<span class="note">Idea · IEEE ASOIU team</span>`}<span class="note" style="margin-left:auto">${esc(p.when || "")}</span></div></button>`;
 }
@@ -233,7 +232,6 @@ const fitsFor = (p, n = 8) => MENTORS.map(m => [m, fitScore(m, p)]).filter(([, s
 const projFits = m => PROJECTS.filter(p => p.fit && fitScore(m, p) > 0).sort((a, b) => fitScore(m, b) - fitScore(m, a));
 const MTAGS = [["Power systems", ["power system", "power engineer", "substation", "distribution", "transmission", "grid"]], ["Protection", ["relay", "protection", "commissioning", "high voltage"]], ["Renewables", ["renewable", "solar", "wind", "green", "pv"]], ["Design software", ["autocad", "etap", "e3d", "dialux", "revit", "eplan", "matlab"]], ["Oil & gas", ["oil", "gas", "socar", "bp "]], ["Academia", ["lecturer", "teacher", "phd", "professor", "dean", "trainer"]]];
 const mTags = m => MTAGS.filter(([, ks]) => ks.some(k => mText(m).includes(k))).map(([t]) => t);
-let mQ = "", mTag = "";
 function mentorRow(m, opts = {}) {
   return `<details class="mtr" ${opts.open ? "open" : ""}><summary>${pav(m.name)}<span class="who"><b>${esc(m.name)}</b><small>${esc(m.field || "")}</small></span>
     <span class="mscouts">${m.scouts.map(id => `<span class="pav" title="Added by ${esc(SCOUT(id)?.name || id)}">${esc(initials(SCOUT(id)?.name || id))}</span>`).join("")}</span></summary>
@@ -241,23 +239,6 @@ function mentorRow(m, opts = {}) {
       ${m.topics ? `<p><b>Topics:</b> ${esc(m.topics)}</p>` : ""}
       <div class="tags">${mTags(m).map(t => `<span class="tag">${t}</span>`).join("")}${projFits(m).slice(0, 3).map(p => `<button class="tag hl" data-go="#projects/${p.id}/mentors">Fits · ${esc(p.title)}</button>`).join("")}${m.url ? `<a class="tag" href="${esc(m.url)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div></div></details>`;
 }
-function renderMentors() {
-  const q = mQ.toLowerCase(), list = MENTORS.filter(m => (!q || mText(m).includes(q)) && (!mTag || mTags(m).includes(mTag)));
-  const many = list.filter(m => m.scouts.length > 1);
-  $("mv-body").innerHTML = `<div class="pv-sec"><div class="at-top">
-      <div class="at-kpi hl"><div class="k">Scouted</div><div class="v">${MENTORS.length}</div><div class="d">people, after merging duplicates</div></div>
-      <div class="at-kpi"><div class="k">Picked by 2+ teammates</div><div class="v">${MENTORS.filter(m => m.scouts.length > 1).length}</div></div>
-      ${TEAM.map(t => `<div class="at-kpi"><div class="k">${esc(t.name.split(" ")[0])}${t.name.startsWith("Nilufer") ? " " + t.name.split(" ")[1][0] + "." : ""}</div><div class="v">${MENTORS.filter(m => m.scouts.includes(t.id)).length}</div></div>`).join("")}</div>
-      <p class="note" style="margin-top:10px">From <a class="lnk" href="https://docs.google.com/spreadsheets/d/${MENTOR_SHEET}/edit" target="_blank" rel="noopener">E&amp;E Team's Detailed Speakers File ↗</a>, one tab per teammate. Contact status starts as "scouted" for everyone.</p></div>
-    <div class="pv-sec"><div class="att-tools"><input id="m-q" placeholder="Search a name, company, skill (ETAP, relay, solar…)" value="${esc(mQ)}" aria-label="Search mentors"><div class="seg"><button class="${mTag ? "" : "on"}" data-mtag="">All</button>${MTAGS.map(([t]) => `<button class="${mTag === t ? "on" : ""}" data-mtag="${t}">${t}</button>`).join("")}</div></div></div>
-    <div class="pv-sec"><h4><span>Best matches per project</span></h4><div class="gsteps">${PROJECTS.filter(p => p.fit && !p.sample).map(p => { const f = fitsFor(p, 4);
-      return `<button class="gstep" data-go="#projects/${p.id}/mentors"><span class="gi">${ICON.proj}</span><span><b>${esc(p.title)}</b><p>${f.length ? f.map(m => esc(m.name)).join(" · ") : "No match yet"}</p></span></button>`; }).join("")}</div></div>
-    ${many.length ? `<div class="pv-sec"><h4><span>Picked by several teammates · ${many.length}</span><span class="legend2">strongest candidates to contact first</span></h4><div class="mlist">${many.map(m => mentorRow(m)).join("")}</div></div>` : ""}
-    <div class="pv-sec"><h4><span>By teammate</span><span class="legend2">${list.length} shown</span></h4>
-      ${TEAM.map(t => { const l = list.filter(m => m.scouts.includes(t.id)); return l.length ? `<details class="mgroup" ${q || mTag ? "open" : ""}><summary>${avatar(t)}<b>${esc(t.name)}</b><span class="tag">${l.length}</span></summary><div class="mlist">${l.map(m => mentorRow(m)).join("")}</div></details>` : ""; }).join("")}</div>`;
-}
-document.addEventListener("click", e => { const t = e.target.closest("[data-mtag]"); if (t) { mTag = t.dataset.mtag; renderMentors(); } });
-document.addEventListener("input", e => { if (e.target.id === "m-q") { mQ = e.target.value; const p = e.target.selectionStart; renderMentors(); const q = $("m-q"); q.focus(); q.setSelectionRange(p, p); } });
 
 /* ---------- Team Drive: the same structure as the IMechE hub — folders, live folder view, sheets that open editable in the hub ---------- */
 const dFolder = key => DFOLDERS.find(f => f.key === key);
@@ -307,7 +288,7 @@ async function tkLoad(quiet) {
   if (!quiet) { TK.err = ""; }
   try { const r = await fetch("/api/trello", { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); TK.data = await r.json(); TK.err = ""; }
   catch (e) { TK.err = "Could not reach Trello right now."; }
-  if (location.hash.startsWith("#tasks") && !document.activeElement?.closest(".tk-drawer, .tk-add")) renderTasks(location.hash.split("/")[1]); renderTaskHome();
+  if (location.hash.startsWith("#tasks") && !document.activeElement?.closest(".tk-drawer, .tk-add")) renderTasks(location.hash.split("/")[1]); renderTaskHome(); if (typeof sxRefresh === "function") sxRefresh("task-view");
 }
 async function tkDo(payload) {
   if (!myCode()) { alert("Open the hub with your personal link (?me=…) once on this device to edit tasks."); return; }
@@ -324,7 +305,8 @@ const tkDue = c => { if (!c.due) return ""; const d = new Date(c.due), late = !c
   return `<span class="due ${c.dueComplete ? "done" : late ? "late" : soon ? "soon" : ""}">${c.dueComplete ? "✓ " : "⏰ "}${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>`; };
 function tkCard(c) {
   const labels = (c.idLabels || []).map(id => TK.data.labels.find(l => l.id === id)).filter(Boolean);
-  return `<button class="tk-card ${c.dueComplete ? "is-done" : ""}" data-go="#tasks/${c.id}" draggable="true" data-card="${c.id}">
+  const late = c.due && !c.dueComplete && new Date(c.due) < new Date();
+  return `<button class="tk-card ${c.dueComplete ? "is-done" : ""} ${late ? "late" : ""}" style="${labels[0] ? `--tkc:${LBL[labels[0].color] || "#8590a2"}` : ""}" data-go="#tasks/${c.id}" draggable="true" data-card="${c.id}">
     ${labels.length ? `<span class="tk-lbls">${labels.map(l => `<i style="background:${LBL[l.color] || "#8590a2"}" title="${esc(l.name)}"></i>`).join("")}</span>` : ""}
     <b>${esc(c.name)}</b><span class="tk-meta">${tkDue(c)}${c.badges?.comments ? `<span>💬 ${c.badges.comments}</span>` : ""}${c.badges?.checkItems ? `<span>☑ ${c.badges.checkItemsChecked}/${c.badges.checkItems}</span>` : ""}<span class="tk-avs">${tkMembers(c).map(m => pav(m.fullName)).join("")}</span></span></button>`;
 }
@@ -493,7 +475,7 @@ function route() {
   else if (sec === "projects") { renderProjects(sub, sub2 || ""); if (sub && ATTENDANCE[sub] && !CI.data[sub]) ciLoad(sub).then(() => location.hash.startsWith("#projects/" + sub) && renderProjects(sub, sub2 || "")); }
   else if (sec === "checkin") { renderCheckin(sub); ciLoad(sub).then(() => location.hash.startsWith("#checkin") && renderCheckin(sub)); }
   else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
-  else if (sec === "mentors") renderMentors();
+  else if (sec === "mentors" && typeof renderMentors === "function") renderMentors(sub || "");
   else if (sec === "files") renderDrive(sub, sub2);
   else if (sec === "calendar") renderCal();
   else if (sec === "guide") renderGuide();
