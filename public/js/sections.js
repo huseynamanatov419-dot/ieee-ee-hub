@@ -1,12 +1,22 @@
-// Energy Electronics Hub — section heroes, the hiding rail and scroll reveals (v3)
+// Energy Electronics Hub — section heroes and scroll reveals (v3)
 // Classic script, loaded after app.js, mentors.js and fx.js.
 //  · every section page opens under a deep-blue hero: drifting light, a moving grid, the circuit pulses from fx.js,
 //    an animated illustration of its own and live numbers; it folds into a slim bar once the page scrolls
-//  · on a computer the rail hides at the left edge and slides in when the mouse comes to it
 //  · blocks further down a page rise into view as they are scrolled to
 
 /* ---------- 1. heroes ---------- */
 const SX_ART = {
+  pr: `<rect class="lf" x="150" y="36" width="120" height="86" rx="14"/><circle class="ln" cx="210" cy="80" r="28"/><g class="spin" style="transform-origin:210px 80px">${[0, 60, 120, 180, 240, 300].map(a => `<path class="ln" d="M${(210 + 28 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(80 + 28 * Math.sin(a * Math.PI / 180)).toFixed(1)} L${(210 + 12 * Math.cos((a + 50) * Math.PI / 180)).toFixed(1)} ${(80 + 12 * Math.sin((a + 50) * Math.PI / 180)).toFixed(1)}"/>`).join("")}</g>
+    <circle class="hl breathe" cx="210" cy="80" r="9"/><rect class="lf" x="176" y="26" width="36" height="12" rx="4"/><circle class="hl breathe" cx="254" cy="50" r="4"/>
+    ${[0, 1, 2].map(i => `<g class="rise" style="--dl:-${i * 1.6}s"><rect class="lf" x="${300 + i * 38}" y="${30 + i * 10}" width="34" height="42" rx="4"/><path class="ln" d="M${304 + i * 38} ${62 + i * 10} l8 -10 l8 7 l6 -5 l6 8"/></g>`).join("")}
+    ${[0, 1, 2].map(i => `<g class="rise" style="--dl:-${i * 1.6 + .8}s"><rect class="lf" x="${20 + i * 40}" y="${60 + (i % 2) * 14}" width="32" height="32" rx="8"/><path class="ln" d="M${28 + i * 40} ${80 + (i % 2) * 14} h16 M${28 + i * 40} ${72 + (i % 2) * 14} h10"/></g>`).join("")}`,
+  hr: `<path class="lf" d="M40 20 H380 L290 80 V130 H130 V80 Z" style="fill:rgba(255,255,255,.04)"/><path class="ln" d="M130 80 H290"/>
+    ${Array.from({ length: 9 }, (_, i) => `<circle class="lf rise" style="--dl:-${(i * .55).toFixed(2)}s" cx="${70 + i * 35}" cy="40" r="6"/>`).join("")}
+    ${[0, 1, 2].map(i => `<circle class="hl breathe" style="animation-delay:-${i}s" cx="${180 + i * 30}" cy="104" r="8"/>`).join("")}
+    <path class="run" d="M60 40 C140 40 160 104 180 104"/><path class="run r2" d="M360 40 C280 40 260 104 240 104"/><text class="tx" x="210" y="146" text-anchor="middle">selected</text>`,
+  ops: `<g class="spin" style="transform-origin:150px 78px">${Array.from({ length: 10 }, (_, i) => { const a = i * 36 * Math.PI / 180; return `<rect class="lf" x="${(150 + 46 * Math.cos(a) - 6).toFixed(1)}" y="${(78 + 46 * Math.sin(a) - 6).toFixed(1)}" width="12" height="12" rx="3"/>`; }).join("")}</g><circle class="lf" cx="150" cy="78" r="38"/><circle class="hl breathe" cx="150" cy="78" r="12"/>
+    <g class="spin rev" style="transform-origin:262px 58px">${Array.from({ length: 8 }, (_, i) => { const a = i * 45 * Math.PI / 180; return `<rect class="lf" x="${(262 + 30 * Math.cos(a) - 5).toFixed(1)}" y="${(58 + 30 * Math.sin(a) - 5).toFixed(1)}" width="10" height="10" rx="2"/>`; }).join("")}</g><circle class="lf" cx="262" cy="58" r="24"/><circle class="hl" cx="262" cy="58" r="7"/>
+    <path class="ln" d="M300 110 H400 M300 124 H380 M300 138 H392"/><path class="run" d="M20 130 H110"/><path class="run r2" d="M300 96 H404"/>`,
   team: `<path class="ln" d="M210 32 C210 74 90 66 90 112"/><path class="ln" d="M210 32 C210 80 170 80 170 120"/><path class="ln" d="M210 32 C210 80 250 80 250 120"/><path class="ln" d="M210 32 C210 74 330 66 330 112"/>
     <path class="run" d="M210 32 C210 74 90 66 90 112"/><path class="run r2" d="M210 32 C210 74 330 66 330 112"/><path class="run" style="animation-delay:-1.2s" d="M210 32 C210 80 250 80 250 120"/>
     <circle class="hl breathe" cx="210" cy="32" r="15"/>${[[90, 112], [170, 120], [250, 120], [330, 112]].map(([x, y], i) => `<circle class="lf breathe" style="animation-delay:-${i * .7}s" cx="${x}" cy="${y}" r="10"/>`).join("")}
@@ -50,8 +60,14 @@ const SX = {
       return [["Open", open.length], ["Done", D.cards.length - open.length], ["Overdue", late, late ? 1 : 0], ["Mine", ME ? D.cards.filter(tkIsMine).length : "—"]]; } },
   "mentor-view": { k: "mentors", c: "#20b25a", tag: "Five teammates' networks merged into one map: who we found, who fits which project, and who said yes.",
     chips: () => { const S = mStats(); return [["Scouted", S.total], ["Picked by 2+", S.multi], ["Contacted", S.contacted], ["Said yes", S.accepted + S.future, S.accepted + S.future ? 1 : 0]]; } },
-  "drive-view": { k: "files", c: "#8b5cf6", tag: "The team's Google Drive, mirrored: proposals by round, approved projects and live attendance sheets you can edit right here.",
-    chips: () => [["Folders", DFOLDERS.length - 1], ["Files", DRIVE_FILES.length], ["Synced", DRIVE_SYNC.split(",")[0]]] },
+  "pr-view": { k: "pr", c: "#f43f5e", tag: "Our own PR desk: photos and videos from every session, posters on the brand kit, posts ready for Instagram and LinkedIn.",
+    chips: () => { const r = dFolder("pr"); return [["Folders", dKids(r.id).length], ["Files", dDeep(r.id)], ["Event folders", DFOLDERS.filter(f => f.parent === dFolder("pr-photos").id).length]]; } },
+  "hr-view": { k: "hr", c: "#14b8a6", tag: "Recruitment end to end: application forms, responses in Excel, shortlists, interview schedules and results.",
+    chips: () => { const r = dFolder("hr"); return [["Steps", 6], ["Files", dDeep(r.id)], ["Forms", DFOLDERS.filter(f => f.parent === dFolder("hr-forms").id).length]]; } },
+  "ops-view": { k: "ops", c: "#94a3b8", tag: "Certificates, mentors' paperwork, partners and venues, budgets, minutes and the archive: everything that keeps the team running.",
+    chips: () => [["Areas", 6], ["Folders", DFOLDERS.filter(f => ["att", "ment", "partners", "finance", "meetings", "archive"].some(k => f.parent === dFolder(k).id)).length], ["Budget", "165–205 AZN"]] },
+  "drive-view": { k: "files", c: "#8b5cf6", tag: "The team's Google Drive in nine numbered folders, one per kind of work, mirrored here with sheets you can edit inside the hub.",
+    chips: () => [["Sections", dKids(DRIVE_FOLDER).length], ["Folders", DFOLDERS.length - 1], ["Files", DRIVE_FILES.length], ["Synced", DRIVE_SYNC.split(",")[0]]] },
   "cal-view": { k: "calendar", c: "#f97316", tag: "Sessions, deadlines and team meetings in one month view, with what comes next.",
     chips: () => { const t = new Date().toISOString().slice(0, 10); return [["Upcoming", EVENTS.filter(e => e.date >= t).length], ["This month", EVENTS.filter(e => e.date.slice(0, 7) === t.slice(0, 7)).length]]; } },
   "guide-view": { k: "guide", c: "#f2a516", tag: "A short tour of every section: what lives on each page and what you can do there.",
@@ -90,27 +106,6 @@ sxBuild();
 new MutationObserver(ms => ms.forEach(m => { if (SX[m.target.id] && !m.target.hidden) sxOpen(m.target.id); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 Object.keys(SX).forEach(id => { if ($(id) && !$(id).hidden) sxOpen(id); });
 setInterval(() => Object.keys(SX).forEach(id => { if ($(id) && !$(id).hidden) sxRefresh(id); }), 4000);
-
-/* ---------- 2. the rail hides at the left edge (computer only) ---------- */
-const RAIL_EDGE = document.createElement("div"); RAIL_EDGE.className = "rail-edge"; RAIL_EDGE.title = "Menu"; document.body.appendChild(RAIL_EDGE);
-let railT = null;
-const railShow = () => { clearTimeout(railT); document.body.classList.add("rail-in"); };
-const railHide = (ms = 420) => { clearTimeout(railT); railT = setTimeout(() => { if (RAIL.matches(":hover") || RAIL.querySelector(":focus-visible")) return; document.body.classList.remove("rail-in"); }, ms); };
-document.addEventListener("mousemove", e => {
-  if (isPhone()) return;
-  if (e.clientX <= 16) railShow();
-  else if (document.body.classList.contains("rail-in") && e.clientX > RAIL.getBoundingClientRect().right + 36) railHide();
-}, { passive: true });
-RAIL.addEventListener("mouseenter", railShow);
-RAIL.addEventListener("mouseleave", () => railHide());
-RAIL.addEventListener("focusin", () => { if (RAIL.querySelector(":focus-visible")) railShow(); });
-RAIL.addEventListener("focusout", () => railHide(200));
-/* touch screens wide enough for the desktop layout: tap the edge to open, tap anywhere else to close */
-RAIL_EDGE.addEventListener("click", () => document.body.classList.contains("rail-in") ? railHide(0) : railShow());
-document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && document.body.classList.contains("rail-in") && !RAIL.contains(e.target) && e.target !== RAIL_EDGE) railHide(0); });
-RAIL.addEventListener("click", e => { if (e.target.closest("button[data-go], #nav-home") && !RAIL.matches(":hover")) railHide(250); });
-/* first visit in a session: show the menu for a moment so people know where it went */
-try { if (!sessionStorage.getItem("ee-rail-hint") && !isPhone()) { sessionStorage.setItem("ee-rail-hint", "1"); setTimeout(() => { railShow(); railHide(2200); }, $("splash") ? 2100 : 500); } } catch (e) {}
 
 /* ---------- 3. blocks rise into view as the page scrolls ---------- */
 const SX_IO = "IntersectionObserver" in window && !FX_CALM ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); SX_IO.unobserve(e.target); } }), { threshold: .08 }) : null;

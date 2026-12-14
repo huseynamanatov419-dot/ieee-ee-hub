@@ -105,8 +105,8 @@ function nextEvents(n) {
 }
 
 /* ---------- section pages ---------- */
-const VIEWS = { checkin: "ci-view", team: "team-view", projects: "proj-view", tasks: "task-view", mentors: "mentor-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
-const NAV = { checkin: "nav-proj", team: "nav-team", projects: "nav-proj", tasks: "nav-tasks", mentors: "nav-mentors", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
+const VIEWS = { checkin: "ci-view", team: "team-view", projects: "proj-view", tasks: "task-view", mentors: "mentor-view", pr: "pr-view", hr: "hr-view", ops: "ops-view", files: "drive-view", calendar: "cal-view", guide: "guide-view" };
+const NAV = { checkin: "nav-proj", team: "nav-team", projects: "nav-proj", tasks: "nav-tasks", mentors: "nav-mentors", pr: "nav-pr", hr: "nav-hr", ops: "nav-ops", files: "nav-files", calendar: "nav-cal", guide: "nav-guide" };
 let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 
 function renderTeam(sel) {
@@ -397,18 +397,21 @@ function renderCal() {
     <div class="pv-sec"><h4><span>Coming up</span></h4>${nextEvents(8)}</div>`;
 }
 const GUIDE = [
-  ["#00629b", "team", "Home", "Greeting, the team at a glance and a card for every section. The bell shows news; a blue badge means something new."],
-  ["#e6408f", "team", "Team", "Who is in Energy Electronics, who leads, and each person's profile, projects and attendance."],
-  ["#3b82f6", "proj", "Projects", "Every course and workshop with its stage (idea → done), sessions, attendance and documents. The ETAP course is first."],
-  ["#0c66e4", "proj", "Tasks", "Our Trello board, live. Add, move, finish and comment on tasks here and Trello updates by itself; changes made in Trello show here within 30 seconds."],
-  ["#1f9d55", "proj", "Door check-in", "On event days the attendance page has a check-in screen for the laptop at the door: people type their name, and the tracker marks them attended."],
-  ["#20b25a", "ment", "Mentors", "Engineers the team scouts as mentors and speakers, and where each one is in the pipeline."],
-  ["#8b5cf6", "drive", "Drive", "The team's Google Drive folder: proposals by round, approved projects and attendance lists, with sheets you can edit inside the hub."],
-  ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next."],
+  ["#00629b", "team", "Home", "Greeting, the team at a glance and a card for every section. The bell shows news; a blue badge means something new.", ""],
+  ["#e6408f", "team", "Team", "Who is in Energy Electronics, who leads, and each person's profile, projects and attendance.", "#team"],
+  ["#3b82f6", "proj", "Projects", "Every course and workshop with its stage (idea → done), sessions, attendance and documents.", "#projects"],
+  ["#0c66e4", "proj", "Tasks", "Our Trello board, live. Add, move, finish and comment on tasks here and Trello updates by itself.", "#tasks"],
+  ["#1f9d55", "proj", "Door check-in", "On event days the attendance page has a check-in screen for the laptop at the door.", "#projects/sample/attendance"],
+  ["#20b25a", "ment", "Mentors", "The five teammates' networks on one map, a mentor search per project, and each person's profile with LinkedIn beside the hub.", "#mentors"],
+  ["#f43f5e", "drive", "PR & Media", "Photos, videos, posters and posts: the PR workflow step by step, one folder per event.", "#pr"],
+  ["#14b8a6", "drive", "HR & Recruitment", "Application forms, responses in Excel, shortlists, interview schedules and results.", "#hr"],
+  ["#64748b", "drive", "Operations", "Attendance and certificates, mentors' paperwork, partners and venues, budgets, meeting minutes, archive.", "#ops"],
+  ["#8b5cf6", "drive", "Drive", "The team's Google Drive in nine numbered folders, browsable here with sheets you can edit inside the hub.", "#files"],
+  ["#f97316", "cal", "Calendar", "Sessions, deadlines and meetings by month, with what is coming up next.", "#calendar"],
 ];
 function renderGuide() {
   $("gv-body").innerHTML = `<div class="pv-sec"><p>This hub is new, like the branch. Sections that are still empty say what will appear there; they fill in as the team runs its first projects.</p>
-    <div class="gsteps">${GUIDE.map(([c, i, t, d], k) => `<button class="gstep" style="--gc:${c}" data-go="${k ? "#" + ["", "team", "projects", "tasks", "projects/sample/attendance", "mentors", "files", "calendar"][k] : ""}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
+    <div class="gsteps">${GUIDE.map(([c, i, t, d, g], k) => `<button class="gstep" style="--gc:${c}" data-go="${g}"><span class="gi">${ICON[i]}</span><span><b>${k + 1}. ${t}</b><p>${d}</p></span></button>`).join("")}</div></div>
     <div class="pv-sec"><h4><span>On your phone</span></h4><p class="note">iPhone: open the hub in Safari → Share → Add to Home Screen. Android: Chrome menu → Add to Home screen. It opens like an app, with the EE icon.</p></div>`;
 }
 
@@ -476,6 +479,7 @@ function route() {
   else if (sec === "checkin") { renderCheckin(sub); ciLoad(sub).then(() => location.hash.startsWith("#checkin") && renderCheckin(sub)); }
   else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
   else if (sec === "mentors" && typeof renderMentors === "function") renderMentors(sub || "");
+  else if (typeof WS !== "undefined" && WS[sec]) renderWS(sec);
   else if (sec === "files") renderDrive(sub, sub2);
   else if (sec === "calendar") renderCal();
   else if (sec === "guide") renderGuide();

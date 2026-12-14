@@ -200,10 +200,10 @@ function mRow(m, opt = {}) {
   const tags = opt.why ? [`<span class="tag hl">${esc(opt.why)}</span>`] : mTags(m).slice(0, 2).map(t => `<span class="tag">${t}</span>`);
   return `<div class="mrow ${mUi2.flash === m.id ? "flash" : ""}" id="mr-${esc(opt.pre || "")}${esc(m.id)}">
     <span class="sdot" style="background:${["declined", "nofit"].includes(st) ? "transparent" : SCOL[st]};border-color:${SCOL[st]}" title="${MSTAT[st][0]}"></span>
-    <span class="mr-n">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.name)} <span aria-hidden="true">↗</span></a>` : `<a>${esc(m.name)}</a>`}<small>${esc(m.field || m.topics || "")}</small></span>
+    <span class="mr-n"><button class="mr-nb" data-mprof="${esc(m.id)}" title="Open ${esc(m.name)}'s profile">${esc(m.name)}</button><small>${esc(m.field || m.topics || "")}</small></span>
     <span class="mr-t">${tags.join("")}${m.scouts.length > 1 ? `<span class="grp" title="Picked by ${m.scouts.map(s => esc(TEAM.find(t => t.id === s)?.name || s)).join(", ")}">×${m.scouts.length}</span>` : ""}</span>
     <span class="mr-s">${ed ? `<select data-mset="${esc(m.id)}" aria-label="Status of ${esc(m.name)}">${M_ORDER.map(k => `<option value="${k}" ${st === k ? "selected" : ""}>${MSTAT[k][0]}</option>`).join("")}</select>` : mPill(m)}</span>
-    <span class="mr-a">${m.notes.length ? `<button class="ib" data-mnote aria-label="Teammates' notes" title="Teammates' notes">💬<b>${m.notes.length}</b></button>` : ""}${opt.round && ed ? `<button class="ib pin ${pinned ? "on" : ""}" data-pin="${esc(opt.round)}|${esc(m.id)}" title="${pinned ? "Remove from" : "Add to"} this project's shortlist" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>` : ""}</span>
+    <span class="mr-a"><button class="ib in ${m.url ? "" : "off"}" data-mprof="${esc(m.id)}" aria-label="Profile of ${esc(m.name)}" title="${m.url ? "Profile and LinkedIn" : "Profile (no LinkedIn link in the sheet)"}">in</button>${m.notes.length ? `<button class="ib" data-mnote aria-label="Teammates' notes" title="Teammates' notes">💬<b>${m.notes.length}</b></button>` : ""}${opt.round && ed ? `<button class="ib pin ${pinned ? "on" : ""}" data-pin="${esc(opt.round)}|${esc(m.id)}" title="${pinned ? "Remove from" : "Add to"} this project's shortlist" aria-pressed="${pinned}">${pinned ? "★" : "☆"}</button>` : ""}</span>
     <div class="mr-notes"><p class="mr-nh">Picked by ${m.scouts.map(s => `${pav(TEAM.find(t => t.id === s)?.name || s)}${esc(TEAM.find(t => t.id === s)?.name.split(" ")[0] || s)}`).join(" · ")}</p>
       ${m.notes.map(n => `<p><b>${esc((TEAM.find(t => t.id === n.by)?.name || n.by).split(" ")[0])}:</b> ${esc(n.t)}</p>`).join("")}${m.topics ? `<p><b>Topics:</b> ${esc(m.topics)}</p>` : ""}
       ${projFits(m).length ? `<p>${projFits(m).slice(0, 3).map(p => `<button class="tag hl" data-go="#mentors/${p.id}">Fits · ${esc(p.title)}</button>`).join(" ")}</p>` : ""}</div>
@@ -376,6 +376,7 @@ $("mentor-view").addEventListener("click", e => {
   const tn = e.target.closest("[data-tnet]"); if (tn) { mUi2.open[tn.dataset.tnet] = !tn.closest(".mnet").classList.contains("open"); return renderMGrid(); }
   const all = e.target.closest("[data-allnets]"); if (all) { const v = all.dataset.allnets === "1", pre = mRoute ? mRoute + "-" : ""; SCOUT_IDS().forEach(id => (mUi2.open[pre + id] = v)); return renderMGrid(); }
   const rt = e.target.closest("[data-rtab]"); if (rt) { mUi2.tab[mRoute] = rt.dataset.rtab; renderRound(mRoute); $("mv-body").scrollTop = 0; return; }
+  const pf = e.target.closest("[data-mprof]"); if (pf) { mProfOpen(pf.dataset.mprof); return; }
   const nt = e.target.closest("[data-mnote]"); if (nt) { nt.closest(".mrow").classList.toggle("show"); return; }
   const pin = e.target.closest("[data-pin]"); if (pin) { const [p, id] = pin.dataset.pin.split("|"); mDo({ action: "pin", p, id }); return; }
   const tg = e.target.closest("[data-mtag]"); if (tg) { mUi2.tag = mUi2.tag === tg.dataset.mtag ? null : tg.dataset.mtag; renderMentorIndex(); setTimeout(() => $("nets-sec")?.scrollIntoView({ behavior: "smooth" }), 80); return; }
@@ -404,6 +405,50 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !$("sky-max")) return; e.stopImmediatePropagation(); skyMaxClose(); }, true);
 window.addEventListener("resize", () => requestAnimationFrame(() => { if ($("mn-sky")) skyRestore("card"); if ($("sky-max")) skyMaxRedraw(); }));
 new MutationObserver(() => { if ($("mentor-view").hidden) skyMaxClose(true); }).observe($("mentor-view"), { attributes: true, attributeFilter: ["hidden"] });
+
+/* ---------- profile panel: everything the hub knows about one person, with LinkedIn one click away ---------- */
+const LI_W = 520;
+const liHandle = u => decodeURIComponent((u.match(/linkedin\.com\/in\/([^/?#]+)/) || [])[1] || "");
+function liOpen(u) {
+  /* LinkedIn forbids being shown inside other sites, so it opens in its own small window docked to the right, never a new tab */
+  const w = Math.min(LI_W, screen.availWidth - 200), h = screen.availHeight, l = (screen.availLeft || 0) + screen.availWidth - w;
+  const win = window.open(u, "ee-linkedin", `popup=yes,width=${w},height=${h},left=${l},top=${screen.availTop || 0}`);
+  if (win) { try { win.focus(); } catch (e) {} } else location.assign(u);
+}
+function mProfHTML(m) {
+  const st = mStatus(m), ed = canEditM(), hist = MSRV.log.filter(l => l.id === m.id), fits = projFits(m), plan = Object.entries(MSRV.plan).filter(([, l]) => l.includes(m.id)).map(([p]) => MROUNDS.find(r => r.id === p)).filter(Boolean);
+  return `<div class="mp-card" role="dialog" aria-modal="true" aria-labelledby="mp-n">
+    <div class="mp-head"><button class="x" data-mpclose aria-label="Close">✕</button>
+      <span class="mp-av">${esc(initials(m.name))}</span>
+      <div><div class="eyebrow">Mentor Network · profile</div><h3 id="mp-n">${esc(m.name)}</h3><p>${esc(m.field || "")}</p></div></div>
+    <div class="mp-li">${m.url ? `<span class="mp-in">in</span><span class="mp-h"><b>linkedin.com/in/${esc(liHandle(m.url))}</b><small>from the Speakers File</small></span>
+        <button class="btn sm" data-liopen="${esc(m.url)}">View on LinkedIn</button><button class="btn ghost sm" data-licopy="${esc(m.url)}">Copy link</button>`
+      : `<span class="mp-in off">in</span><span class="mp-h"><b>No LinkedIn link yet</b><small>add it in the Speakers File and it shows up here</small></span>`}</div>
+    <div class="mp-body">
+      <div class="mp-row"><span class="k">Status</span>${ed ? `<select data-mset="${esc(m.id)}">${M_ORDER.map(k => `<option value="${k}" ${st === k ? "selected" : ""}>${MSTAT[k][0]}</option>`).join("")}</select>` : mPill(m)}</div>
+      <div class="mp-row"><span class="k">Picked by</span><span class="mp-who">${m.scouts.map(s => { const t = TEAM.find(x => x.id === s); return `${pav(t?.name || s)}<span>${esc(t?.name || s)}</span>`; }).join("")}</span></div>
+      ${mTags(m).length ? `<div class="mp-row"><span class="k">Expertise</span><span class="tags">${mTags(m).map(t => `<span class="tag">${t}</span>`).join("")}</span></div>` : ""}
+      ${m.topics ? `<div class="mp-row"><span class="k">Topics</span><span>${esc(m.topics)}</span></div>` : ""}
+      <div class="mp-sec"><h5>What teammates wrote</h5>${m.notes.map(n => `<div class="mp-note">${pav(TEAM.find(t => t.id === n.by)?.name || n.by)}<p><b>${esc((TEAM.find(t => t.id === n.by)?.name || n.by).split(" ")[0])}</b>${esc(n.t)}</p></div>`).join("") || `<p class="note">No notes yet.</p>`}</div>
+      ${fits.length ? `<div class="mp-sec"><h5>Fits these projects</h5><div class="tags">${fits.slice(0, 5).map(p => `<button class="tag hl" data-go="#mentors/${p.id}" data-mpclose>${esc(p.title)}${plan.some(r => r.id === p.id) ? " ★" : ""}</button>`).join("")}</div></div>` : ""}
+      ${hist.length ? `<div class="mp-sec"><h5>History</h5>${hist.slice(0, 6).map(l => `<p class="note">${new Date(l.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(l.by.split(" ")[0])} ${l.pin ? (l.on ? "pinned for " : "unpinned from ") + esc(MROUNDS.find(r => r.id === l.pin)?.title || l.pin) : "→ " + MSTAT[l.st][0]}</p>`).join("")}</div>` : ""}
+      <p class="note mp-why">LinkedIn does not let other websites show its pages inside them, so "View on LinkedIn" opens the profile in a slim window beside the hub instead of a new tab. Keep both side by side while you read.</p>
+    </div></div>`;
+}
+function mProfOpen(id) {
+  const m = byId(id); if (!m) return; mProfClose();
+  const d = document.createElement("div"); d.id = "mprof"; d.className = "mprof"; d.innerHTML = mProfHTML(m); d.dataset.mid = id;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on")); d.querySelector("[data-mpclose]").focus({ preventScroll: true });
+}
+function mProfClose() { const d = $("mprof"); if (!d) return; d.remove(); }
+document.addEventListener("click", e => {
+  const d = $("mprof"); if (!d) return;
+  if (e.target === d || e.target.closest("[data-mpclose]")) { mProfClose(); return; }
+  const o = e.target.closest("[data-liopen]"); if (o) { liOpen(o.dataset.liopen); return; }
+  const c = e.target.closest("[data-licopy]"); if (c) { navigator.clipboard?.writeText(c.dataset.licopy); c.textContent = "Copied ✓"; setTimeout(() => (c.textContent = "Copy link"), 1500); }
+});
+document.addEventListener("change", e => { const s = e.target.closest("#mprof [data-mset]"); if (!s) return; MSRV.status[s.dataset.mset] = s.value; mDo({ action: "status", id: s.dataset.mset, st: s.value }).then(() => { const d = $("mprof"); if (d) d.innerHTML = mProfHTML(byId(d.dataset.mid)); }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("mprof")) { e.stopImmediatePropagation(); mProfClose(); } }, true);
 
 renderMentorHome(); mLoad();
 if (location.hash.startsWith("#mentors")) renderMentors(location.hash.split("/")[1] || "");
