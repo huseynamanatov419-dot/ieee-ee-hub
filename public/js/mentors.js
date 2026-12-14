@@ -20,7 +20,7 @@ const mPill = m => { const [t, cls] = MSTAT[mStatus(m)]; return `<span class="pi
 const byId = id => MENTORS.find(m => m.id === id);
 const SCOUT_IDS = () => TEAM.filter(t => MENTORS.some(m => m.scouts.includes(t.id))).sort((a, b) => MENTORS.filter(m => m.scouts.includes(b.id)).length - MENTORS.filter(m => m.scouts.includes(a.id)).length).map(t => t.id);
 const mSort = (a, b) => MSTAT[mStatus(b)][2] - MSTAT[mStatus(a)][2] || b.scouts.length - a.scouts.length || a.name.localeCompare(b.name);
-const canEditM = () => !!myCode();
+const canEditM = () => canEdit();
 const shortName = t => t.name.split(" ")[0] + (TEAM.filter(x => x.name.split(" ")[0] === t.name.split(" ")[0]).length > 1 ? " " + t.name.split(" ")[1][0] + "." : "");
 /* every project with mentor keywords gets its own mentor search */
 const MROUNDS = PROJECTS.filter(p => p.fit && !p.sample).map(p => ({ id: p.id, state: p.status, title: p.title, when: p.when || "", tags: p.tags || [], blurb: p.blurb, go: "#projects/" + p.id, p }));
@@ -28,16 +28,24 @@ const LIVE_R = r => ["approved", "running", "done"].includes(r.state);
 const mUi2 = { q: "", st: "all", tag: null, open: {}, hub: null, tab: {}, flash: null, propOpen: false };
 let mRoute = null;
 
+/* mentors added from the hub (stored in Redis) join the built-in list */
+function mMerge() {
+  for (let i = MENTORS.length - 1; i >= 0; i--) if (MENTORS[i].extra) MENTORS.splice(i, 1);
+  (MSRV.extra || []).forEach(x => { if (MENTORS.some(m => m.id === x.id)) return;
+    const contact = [x.email && "e-mail " + x.email, x.phone && "phone " + x.phone, x.city && "based in " + x.city].filter(Boolean).join(" · ");
+    MENTORS.push({ id: x.id, name: x.name, field: [x.title, x.company].filter(Boolean).join(" · "), url: x.url || "", topics: [x.topics, x.langs && "Languages: " + x.langs, x.format && "Format: " + x.format].filter(Boolean).join(" · "),
+      notes: [x.note, contact && "Contact: " + contact].filter(Boolean).map(t => ({ by: (x.scouts || [])[0] || "huseyn", t })), scouts: x.scouts && x.scouts.length ? x.scouts : ["huseyn"], extra: true }); });
+}
 async function mLoad() {
-  try { const r = await fetch("/api/mentors", { cache: "no-store" }); if (!r.ok) throw 0; Object.assign(MSRV, await r.json(), { loaded: true }); } catch (e) { MSRV.loaded = true; }
+  try { const r = await fetch("/api/mentors", { cache: "no-store" }); if (!r.ok) throw 0; Object.assign(MSRV, await r.json(), { loaded: true }); mMerge(); } catch (e) { MSRV.loaded = true; }
   if (location.hash.startsWith("#mentors") && !document.activeElement?.matches?.("#mv-body input, #mv-body select")) renderMentors(); renderMentorHome(); if (typeof sxRefresh === "function") sxRefresh("mentor-view"); if (typeof sxRefresh === "function") sxRefresh("mentor-view");
 }
 async function mDo(payload) {
-  if (!canEditM()) { alert("Open the hub once with your personal link (?me=…) on this device to change the pipeline."); return; }
+  if (!canEditM()) { alert("Pick your name first (top right), then you can change the pipeline."); return; }
   MSRV.busy = true;
-  try { const r = await fetch("/api/mentors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, code: myCode() }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); Object.assign(MSRV, j); MSRV.err = ""; }
-  catch (e) { MSRV.err = String(e.message || e); alert("Could not save: " + MSRV.err); }
+  try { const r = await fetch("/api/mentors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...authBody() }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "HTTP " + r.status); Object.assign(MSRV, j); mMerge(); MSRV.err = ""; return true; }
+  catch (e) { MSRV.err = String(e.message || e); if (!payload.quiet) alert("Could not save: " + MSRV.err); }
   MSRV.busy = false; renderMentors(); renderMentorHome(); if (typeof sxRefresh === "function") sxRefresh("mentor-view");
 }
 
@@ -471,3 +479,42 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("mprof")
 
 renderMentorHome(); mLoad();
 if (location.hash.startsWith("#mentors")) renderMentors(location.hash.split("/")[1] || "");
+
+/* ---------- Add mentor: one roomy window ---------- */
+const AM = { open: false, err: "", busy: false };
+const amBtn = () => `<button class="app-btn up-btn am-btn" data-amopen type="button"><span class="app-ic up-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add mentor</b><small>Fill in a full profile</small></span><i aria-hidden="true">+</i></button>`;
+function amRender() {
+  let root = document.getElementById("am-root"); if (!root) { root = document.createElement("div"); root.id = "am-root"; document.body.appendChild(root); }
+  if (!AM.open) { root.innerHTML = ""; return; }
+  const me = TEAM.find(t => t.name === ME)?.id;
+  const f = (id, label, ph, extra = "") => `<label class="am-f ${extra}"><span>${label}</span><input id="am-${id}" placeholder="${ph}" autocomplete="off"></label>`;
+  root.innerHTML = `<div class="up-back" data-amclose></div><div class="up-box am-box" role="dialog" aria-modal="true" aria-label="Add a mentor">
+    <div class="up-h"><div><div class="eyebrow">Mentor network</div><h3>Add a mentor</h3></div><button class="x" data-amclose aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="note">Everything except the name is optional, but the more you fill in, the better the project pages can match this person. Everyone on the team sees the new mentor straight away.</p>
+    <div class="am-sec"><h5>Who they are</h5><div class="am-g">${f("name", "Full name *", "e.g. Aysel Mammadova", "wide")}${f("title", "Position", "e.g. Senior Electrical Engineer")}${f("company", "Company or university", "e.g. SOCAR Green")}${f("city", "City", "Baku")}${f("langs", "Languages", "Azerbaijani, English")}</div></div>
+    <div class="am-sec"><h5>How to reach them</h5><div class="am-g">${f("url", "LinkedIn link", "https://www.linkedin.com/in/…", "wide")}${f("email", "E-mail", "name@company.com")}${f("phone", "Phone / WhatsApp", "+994 …")}</div></div>
+    <div class="am-sec"><h5>What they can give</h5><div class="am-g">${f("topics", "Expertise and topics", "e.g. relay protection, ETAP, solar design", "wide")}
+      <label class="am-f"><span>Format</span><select id="am-format"><option value="">Not sure yet</option><option value="online">Online</option><option value="in person">In person</option><option value="both">Both</option></select></label></div></div>
+    <div class="am-sec"><h5>Who in the team knows them</h5><div class="am-chips">${TEAM.map(t => `<label class="am-chip"><input type="checkbox" value="${t.id}" ${t.id === me ? "checked" : ""}><span>${esc(t.name.split(" ")[0])}${TEAM.filter(x => x.name.split(" ")[0] === t.name.split(" ")[0]).length > 1 ? " " + esc(t.name.split(" ")[1][0]) + "." : ""}</span></label>`).join("")}</div></div>
+    <label class="am-f wide"><span>Your note about them</span><textarea id="am-note" rows="4" placeholder="Years of experience, tools, past talks, how you met, anything the team should know before contacting them."></textarea></label>
+    ${AM.err ? `<div class="up-note warn">${esc(AM.err)}</div>` : ""}
+    <div class="am-act"><button class="btn ghost" data-amclose type="button">Cancel</button><button class="btn" data-amsave type="button" ${AM.busy ? "disabled" : ""}>${AM.busy ? "Saving…" : "Add to the network"}</button></div></div>`;
+  setTimeout(() => document.getElementById("am-name")?.focus(), 30);
+}
+async function amSave() {
+  const v = id => (document.getElementById("am-" + id)?.value || "").trim();
+  const m = { name: v("name"), title: v("title"), company: v("company"), city: v("city"), langs: v("langs"), url: v("url"), email: v("email"), phone: v("phone"), topics: v("topics"), format: v("format"), note: v("note"), scouts: [...document.querySelectorAll(".am-chip input:checked")].map(x => x.value) };
+  if (m.name.length < 3) { AM.err = "Please write the mentor's full name."; amRender(); return; }
+  if (!canEditM()) { AM.err = "Pick your name first (top right), then you can add a mentor."; amRender(); return; }
+  AM.busy = true; AM.err = ""; amRender();
+  const ok = await mDo({ action: "add", m, quiet: true });
+  AM.busy = false;
+  if (ok) { AM.open = false; amRender(); const id = (MSRV.extra || []).slice(-1)[0]?.id; if (location.hash !== "#mentors") location.hash = "#mentors"; setTimeout(() => id && typeof mProfOpen === "function" && mProfOpen(id), 200); }
+  else { AM.err = MSRV.err || "Could not save"; amRender(); }
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-amopen]")) { AM.open = true; AM.err = ""; amRender(); return; }
+  if (e.target.closest("[data-amclose]")) { AM.open = false; amRender(); return; }
+  if (e.target.closest("[data-amsave]")) amSave();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && AM.open) { AM.open = false; amRender(); } });

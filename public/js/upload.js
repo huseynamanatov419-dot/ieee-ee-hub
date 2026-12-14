@@ -42,6 +42,7 @@ async function upOpen(sec) {
   UP.open = true; UP.sec = sec; UP.folder = upDefault(sec); UP.q = UP.q.filter(x => x.st === "run"); UP.err = ""; UP.list = null; upRender();
   if (!canEdit()) return;
   if (UP.ready === null || UP.ready === false) { try { UP.ready = !!(await upApi({ action: "status" })).ready; } catch (e) { UP.ready = null; UP.err = upErrText(e); } upRender(); }
+  if (UP.ready === true) document.getElementById("up-file")?.click();
   upLoadList();
 }
 function upSend(file) {
