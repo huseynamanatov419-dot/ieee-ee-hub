@@ -575,11 +575,11 @@ function route() {
   Object.values(VIEWS).forEach(v => { $(v).hidden = v !== view; });
   RAIL.querySelectorAll("button[data-c]").forEach(b => b.classList.remove("on"));
   $(view ? NAV[sec] : "nav-home").classList.add("on"); meltActive(); floatTopRow();
+  if (sec !== "tasks" && $("tk-mroot")) { $("tk-mroot").innerHTML = ""; document.body.classList.remove("tk-modal-open"); }
   if (sec === "team") renderTeam(sub);
   else if (sec === "projects") { renderProjects(sub, sub2 || ""); if (sub && ATTENDANCE[sub] && !CI.data[sub]) ciLoad(sub).then(() => location.hash.startsWith("#projects/" + sub) && renderProjects(sub, sub2 || "")); }
   else if (sec === "checkin") { renderCheckin(sub); ciLoad(sub).then(() => location.hash.startsWith("#checkin") && renderCheckin(sub)); }
   else if (sec === "tasks") { renderTasks(sub); if (!TK.data) tkLoad(); }
-  if (sec !== "tasks" && $("tk-mroot")) { $("tk-mroot").innerHTML = ""; document.body.classList.remove("tk-modal-open"); }
   else if (sec === "mentors" && typeof renderMentors === "function") renderMentors(sub || "");
   else if (typeof WS !== "undefined" && WS[sec]) renderWS(sec);
   else if (sec === "files") renderDrive(sub, sub2);
